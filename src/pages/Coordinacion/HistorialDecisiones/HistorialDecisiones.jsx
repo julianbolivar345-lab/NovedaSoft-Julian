@@ -1,14 +1,26 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useRef } from 'react';
 import {
   Clock,
   Download,
   Search,
-  ChevronRight,
   ChevronLeft,
-  X
+  ChevronRight,
+  X,
 } from 'lucide-react';
 import { useAlert } from '../../../context/AlertContext/AlertContext';
 import Button from '../../../components/Button/Button';
+import {
+  usePagination,
+  useFilterAndSearch,
+  useKeyboardShortcuts,
+} from '../../../hooks';
+import { descargarCSV, exportarPDFVentana } from '../../../utils/exportUtils';
+import {
+  PageHeader,
+  StatusBadge,
+  PaginationControls,
+  EmptyState,
+} from '../../../components/common';
 import './HistorialDecisiones.css';
 
 const DECISIONES_MOCK = [
@@ -150,56 +162,41 @@ const ITEMS_POR_PAGINA = 4;
 
 export function HistorialDecisiones() {
   const { showAlert } = useAlert() || {};
-
-  const [decisiones] = useState(DECISIONES_MOCK);
-  const [filtroEstado, setFiltroEstado] = useState('todas');
-  const [busqueda, setBusqueda] = useState('');
-  const [paginaActual, setPaginaActual] = useState(1);
   const [actaSeleccionada, setActaSeleccionada] = useState(null);
   const searchInputRef = useRef(null);
 
-  useEffect(() => {
-    const handleKeyDown = (e) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
-        e.preventDefault();
-        searchInputRef.current?.focus();
-      }
-      if (e.key === 'Escape' && actaSeleccionada) {
-        setActaSeleccionada(null);
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [actaSeleccionada]);
-
-  useEffect(() => {
-    setPaginaActual(1);
-  }, [filtroEstado, busqueda]);
-
-  const decisionesFiltradas = decisiones.filter((item) => {
-    const coincideCategoria = filtroEstado === 'todas' || item.categoria === filtroEstado;
-    const termino = busqueda.toLowerCase();
-    const coincideTexto =
-      item.id.toLowerCase().includes(termino) ||
-      item.placa.toLowerCase().includes(termino) ||
-      item.elemento.toLowerCase().includes(termino) ||
-      item.ambiente.toLowerCase().includes(termino) ||
-      item.decision.toLowerCase().includes(termino) ||
-      item.subdetalle.toLowerCase().includes(termino);
-    return coincideCategoria && coincideTexto;
+  const {
+    busqueda,
+    setBusqueda,
+    filtroActivo,
+    setFiltroActivo,
+    contadores,
+    datosFiltrados,
+    limpiarFiltros,
+  } = useFilterAndSearch({
+    data: DECISIONES_MOCK,
+    searchFields: ['id', 'placa', 'elemento', 'ambiente', 'decision', 'subdetalle'],
+    filterKey: 'categoria',
+    filterValue: 'todas',
   });
 
-  const totalPaginas = Math.max(1, Math.ceil(decisionesFiltradas.length / ITEMS_POR_PAGINA));
-  const indiceInicio = (paginaActual - 1) * ITEMS_POR_PAGINA;
-  const indiceFin = indiceInicio + ITEMS_POR_PAGINA;
-  const decisionesPaginadas = decisionesFiltradas.slice(indiceInicio, indiceFin);
+  const {
+    paginaActual,
+    totalPaginas,
+    itemsPaginados,
+    paginaAnterior,
+    paginaSiguiente,
+    irAPagina,
+  } = usePagination({
+    data: datosFiltrados,
+    itemsPerPage: ITEMS_POR_PAGINA,
+    resetDeps: [filtroActivo, busqueda],
+  });
 
-  const conteos = {
-    todas: decisiones.length,
-    aprobadas: decisiones.filter((d) => d.categoria === 'aprobadas').length,
-    reasignaciones: decisiones.filter((d) => d.categoria === 'reasignaciones').length,
-    rechazadas: decisiones.filter((d) => d.categoria === 'rechazadas').length,
-  };
+  useKeyboardShortcuts({
+    onFocusSearch: () => searchInputRef.current?.focus(),
+    onClose: () => setActaSeleccionada(null),
+  });
 
   const handleExportarPDF = () => {
     const fechaGeneracion = new Date().toLocaleString('es-CO', {
@@ -207,7 +204,7 @@ export function HistorialDecisiones() {
       timeStyle: 'short',
     });
 
-    const filasHTML = decisionesFiltradas
+    const filasHTML = datosFiltrados
       .map(
         (item) => `
         <tr>
@@ -220,17 +217,7 @@ export function HistorialDecisiones() {
       )
       .join('');
 
-    const ventanaPDF = window.open('', '_blank', 'width=1024,height=768');
-    if (!ventanaPDF) {
-      showAlert?.({
-        title: 'Ventana Bloqueada',
-        message: 'Por favor permite las ventanas emergentes para generar el PDF.',
-        type: 'warning',
-      });
-      return;
-    }
-
-    ventanaPDF.document.write(`
+    const htmlContent = `
       <!DOCTYPE html>
       <html lang="es">
       <head>
@@ -263,7 +250,7 @@ export function HistorialDecisiones() {
           </div>
           <div class="meta">
             <div><strong>Generado:</strong> ${fechaGeneracion}</div>
-            <div><strong>Filtro aplicado:</strong> ${filtroEstado.toUpperCase()} (${decisionesFiltradas.length} registros)</div>
+            <div><strong>Filtro aplicado:</strong> ${filtroActivo.toUpperCase()} (${datosFiltrados.length} registros)</div>
           </div>
         </div>
         <table>
@@ -285,8 +272,13 @@ export function HistorialDecisiones() {
         <script>window.onload = function() { window.print(); };</script>
       </body>
       </html>
-    `);
-    ventanaPDF.document.close();
+    `;
+
+    exportarPDFVentana({
+      title: 'Bitácora de Decisiones - NovedadSoft',
+      htmlContent,
+      onPrint: true,
+    });
 
     showAlert?.({
       title: 'Bitácora Lista',
@@ -307,7 +299,7 @@ export function HistorialDecisiones() {
       'Detalle',
       'Estado',
     ];
-    const filas = decisionesFiltradas.map((d) => [
+    const filas = datosFiltrados.map((d) => [
       d.id,
       `"${d.fecha}"`,
       `"${d.ambiente}"`,
@@ -319,17 +311,11 @@ export function HistorialDecisiones() {
       d.estado,
     ]);
 
-    const csvContenido =
-      '\uFEFF' + [encabezados.join(';'), ...filas.map((f) => f.join(';'))].join('\n');
-    const blob = new Blob([csvContenido], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.setAttribute('download', `Bitacora_Decisiones_${new Date().toISOString().slice(0, 10)}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
+    descargarCSV({
+      filename: `Bitacora_Decisiones_${new Date().toISOString().slice(0, 10)}.csv`,
+      headers: encabezados,
+      rows: filas,
+    });
 
     showAlert?.({
       title: 'Descarga Completada',
@@ -380,32 +366,53 @@ export function HistorialDecisiones() {
     ventanaActa.document.close();
   };
 
+  const indiceInicio = datosFiltrados.length === 0 ? 0 : (paginaActual - 1) * ITEMS_POR_PAGINA + 1;
+  const indiceFin = Math.min(paginaActual * ITEMS_POR_PAGINA, datosFiltrados.length);
+  const resumenTexto = datosFiltrados.length === 0
+    ? '0 de 0 decisiones emitidas'
+    : `Mostrando ${indiceInicio} - ${indiceFin} de ${datosFiltrados.length} decisiones emitidas`;
+
+  const filterItems = [
+    { key: 'todas', label: 'Todas', count: contadores.todas },
+    { key: 'aprobadas', label: 'Aprobadas', count: contadores.aprobadas },
+    { key: 'reasignaciones', label: 'Reasignaciones', count: contadores.reasignaciones },
+    { key: 'rechazadas', label: 'Rechazadas', count: contadores.rechazadas },
+  ];
+
+  const renderStatusBadge = (estado) => {
+    const variantMap = {
+      APROBADA: 'success',
+      REASIGNADO: 'info',
+      RECHAZADA: 'danger',
+    };
+    return (
+      <StatusBadge
+        estado={estado}
+        variant={variantMap[estado] || 'default'}
+        showDot
+      />
+    );
+  };
+
   return (
     <div className="nsw-container">
-      <div className="nsw-page-header">
-        <div>
-          <div className="nsw-eyebrow-pill">
-            <span className="nsw-dot green" />
-            <span>COORDINACIÓN ACADÉMICA • CIDE SOACHA</span>
+      <PageHeader
+        modulo="COORDINACIÓN ACADÉMICA • CIDE SOACHA"
+        title="Historial de Decisiones"
+        subtitle="Consulta las decisiones emitidas y sus actas de respaldo."
+        actions={
+          <div className="nsw-export-group">
+            <Button variant="secondary" onClick={handleExportarExcel}>
+              <Download size={15} color="#3C627F" />
+              <span>Exportar Excel</span>
+            </Button>
+            <Button variant="primary" onClick={handleExportarPDF}>
+              <Download size={15} />
+              <span>Exportar PDF</span>
+            </Button>
           </div>
-          <h2 className="nsw-page-title">Historial de Decisiones</h2>
-          <p className="nsw-page-subtitle">
-            Consulta las decisiones emitidas y sus actas de respaldo.
-          </p>
-        </div>
-
-        <div className="nsw-export-group">
-          <Button variant="secondary" onClick={handleExportarExcel}>
-            <Download size={15} color="#3C627F" />
-            <span>Exportar Excel</span>
-          </Button>
-
-          <Button variant="primary" onClick={handleExportarPDF}>
-            <Download size={15} />
-            <span>Exportar PDF</span>
-          </Button>
-        </div>
-      </div>
+        }
+      />
 
       <div className="nsw-toolbar">
         <div className="nsw-search-box">
@@ -427,34 +434,19 @@ export function HistorialDecisiones() {
         </div>
 
         <div className="nsw-filter-tabs">
-          <button
-            type="button"
-            className={`nsw-tab ${filtroEstado === 'todas' ? 'active' : ''}`}
-            onClick={() => setFiltroEstado('todas')}
-          >
-            Todas ({conteos.todas})
-          </button>
-          <button
-            type="button"
-            className={`nsw-tab ${filtroEstado === 'aprobadas' ? 'active' : ''}`}
-            onClick={() => setFiltroEstado('aprobadas')}
-          >
-            Aprobadas ({conteos.aprobadas})
-          </button>
-          <button
-            type="button"
-            className={`nsw-tab ${filtroEstado === 'reasignaciones' ? 'active' : ''}`}
-            onClick={() => setFiltroEstado('reasignaciones')}
-          >
-            Reasignaciones ({conteos.reasignaciones})
-          </button>
-          <button
-            type="button"
-            className={`nsw-tab ${filtroEstado === 'rechazadas' ? 'active' : ''}`}
-            onClick={() => setFiltroEstado('rechazadas')}
-          >
-            Rechazadas ({conteos.rechazadas})
-          </button>
+          {filterItems.map((item) => {
+            const isActive = item.key === filtroActivo;
+            return (
+              <button
+                key={item.key}
+                type="button"
+                className={`nsw-tab ${isActive ? 'active' : ''}`}
+                onClick={() => setFiltroActivo(item.key)}
+              >
+                {item.label} ({item.count})
+              </button>
+            );
+          })}
         </div>
       </div>
 
@@ -472,8 +464,8 @@ export function HistorialDecisiones() {
               </tr>
             </thead>
             <tbody>
-              {decisionesPaginadas.length > 0 ? (
-                decisionesPaginadas.map((item) => (
+              {itemsPaginados.length > 0 ? (
+                itemsPaginados.map((item) => (
                   <tr key={item.id}>
                     <td data-label="Radicado / Fecha">
                       <div>
@@ -530,7 +522,11 @@ export function HistorialDecisiones() {
               ) : (
                 <tr>
                   <td colSpan="6" className="nsw-empty-state">
-                    No se encontraron decisiones que coincidan con "{busqueda}".
+                    <EmptyState
+                      message={`No se encontraron decisiones que coincidan con "${busqueda}".`}
+                      onReset={limpiarFiltros}
+                      resetLabel="Mostrar todas las decisiones"
+                    />
                   </td>
                 </tr>
               )}
@@ -538,23 +534,15 @@ export function HistorialDecisiones() {
           </table>
         </div>
 
-        {/* PIE DE PAGINACIÓN FUNCIONAL */}
         <div className="nsw-pagination-footer">
-          <p className="nsw-pagination-info">
-            Mostrando{' '}
-            <strong>
-              {decisionesFiltradas.length === 0 ? 0 : indiceInicio + 1} -{' '}
-              {Math.min(indiceFin, decisionesFiltradas.length)}
-            </strong>{' '}
-            de <strong>{decisionesFiltradas.length}</strong> decisiones emitidas
-          </p>
+          <p className="nsw-pagination-info">{resumenTexto}</p>
 
           <div className="nsw-pagination-controls">
             <button
               type="button"
               className="nsw-page-btn"
               disabled={paginaActual === 1}
-              onClick={() => setPaginaActual((prev) => Math.max(1, prev - 1))}
+              onClick={paginaAnterior}
               aria-label="Página anterior"
             >
               <ChevronLeft size={14} />
@@ -565,7 +553,7 @@ export function HistorialDecisiones() {
                 key={num}
                 type="button"
                 className={`nsw-page-btn ${paginaActual === num ? 'active' : ''}`}
-                onClick={() => setPaginaActual(num)}
+                onClick={() => irAPagina(num)}
               >
                 {num}
               </button>
@@ -575,7 +563,7 @@ export function HistorialDecisiones() {
               type="button"
               className="nsw-page-btn"
               disabled={paginaActual === totalPaginas}
-              onClick={() => setPaginaActual((prev) => Math.min(totalPaginas, prev + 1))}
+              onClick={paginaSiguiente}
               aria-label="Página siguiente"
             >
               <ChevronRight size={14} />
@@ -584,7 +572,6 @@ export function HistorialDecisiones() {
         </div>
       </div>
 
-      {/* MODAL DE PREVISUALIZACIÓN DE ACTA DE RESPALDO */}
       {actaSeleccionada && (
         <div className="nsw-modal-backdrop" onClick={() => setActaSeleccionada(null)}>
           <div className="nsw-modal" onClick={(e) => e.stopPropagation()}>

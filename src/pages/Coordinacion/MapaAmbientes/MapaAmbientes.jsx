@@ -1,6 +1,19 @@
-import React, { useState, useEffect, useRef, useMemo } from 'react';
+import React, { useState, useRef } from 'react';
 import { useAlert } from '../../../context/AlertContext/AlertContext';
 import Button from '../../../components/Button/Button';
+import {
+  usePagination,
+  useFilterAndSearch,
+  useKeyboardShortcuts,
+} from '../../../hooks';
+import {
+  PageHeader,
+  SearchFilterBar,
+  FilterPillsRow,
+  StatusBadge,
+  EmptyState,
+  PaginationControls,
+} from '../../../components/common';
 import './MapaAmbientes.css';
 
 const AMBIENTES_DATA = [
@@ -153,67 +166,46 @@ const ITEMS_POR_PAGINA = 6;
 
 export const MapaAmbientes = () => {
   const { showAlert } = useAlert() || {};
-
   const [ambientes, setAmbientes] = useState(AMBIENTES_DATA);
-  const [busqueda, setBusqueda] = useState('');
-  const [filtroEstado, setFiltroEstado] = useState('todos');
-  const [paginaActual, setPaginaActual] = useState(1);
   const [ambienteDetalle, setAmbienteDetalle] = useState(null);
   const [fichaAsignar, setFichaAsignar] = useState('');
-
   const searchInputRef = useRef(null);
+
+  const {
+    busqueda,
+    setBusqueda,
+    filtroActivo,
+    setFiltroActivo,
+    contadores,
+    datosFiltrados,
+    limpiarFiltros,
+  } = useFilterAndSearch({
+    data: ambientes,
+    searchFields: ['codigo', 'nombre', 'especialidad', 'fichaActual'],
+    filterKey: 'estado',
+    filterValue: 'todos',
+  });
+
+  const {
+    paginaActual,
+    totalPaginas,
+    itemsPaginados,
+    irAPagina,
+  } = usePagination({
+    data: datosFiltrados,
+    itemsPerPage: ITEMS_POR_PAGINA,
+    resetDeps: [filtroActivo, busqueda],
+  });
+
+  useKeyboardShortcuts({
+    onFocusSearch: () => searchInputRef.current?.focus(),
+    onClose: () => setAmbienteDetalle(null),
+  });
 
   const cerrarModal = () => {
     setAmbienteDetalle(null);
     setFichaAsignar('');
   };
-
-  useEffect(() => {
-    const handleKeyDown = (e) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
-        e.preventDefault();
-        searchInputRef.current?.focus();
-      }
-      if (e.key === 'Escape' && ambienteDetalle) {
-        cerrarModal();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [ambienteDetalle]);
-
-  const contadores = useMemo(
-    () => ({
-      todos: ambientes.length,
-      disponible: ambientes.filter((a) => a.estado === 'disponible').length,
-      ocupado: ambientes.filter((a) => a.estado === 'ocupado').length,
-      mantenimiento: ambientes.filter((a) => a.estado === 'mantenimiento').length,
-    }),
-    [ambientes]
-  );
-
-  const ambientesFiltrados = useMemo(() => {
-    const q = busqueda.toLowerCase().trim();
-    return ambientes.filter((amb) => {
-      const coincideEstado = filtroEstado === 'todos' || amb.estado === filtroEstado;
-      const coincideTexto =
-        !q ||
-        amb.codigo.toLowerCase().includes(q) ||
-        amb.nombre.toLowerCase().includes(q) ||
-        amb.especialidad.toLowerCase().includes(q) ||
-        (amb.fichaActual && amb.fichaActual.toLowerCase().includes(q));
-      return coincideEstado && coincideTexto;
-    });
-  }, [ambientes, filtroEstado, busqueda]);
-
-  useEffect(() => {
-    setPaginaActual(1);
-  }, [filtroEstado, busqueda]);
-
-  const totalPaginas = Math.max(1, Math.ceil(ambientesFiltrados.length / ITEMS_POR_PAGINA));
-  const indiceInicio = (paginaActual - 1) * ITEMS_POR_PAGINA;
-  const indiceFin = indiceInicio + ITEMS_POR_PAGINA;
-  const ambientesPaginados = ambientesFiltrados.slice(indiceInicio, indiceFin);
 
   const handleAsignarAmbiente = (e) => {
     e.preventDefault();
@@ -279,116 +271,67 @@ export const MapaAmbientes = () => {
   };
 
   const renderBadgeEstado = (estado) => {
-    if (estado === 'disponible') {
-      return (
-        <span className="mapa-badge badge-disponible">
-          <span className="dot dot-green"></span>
-          Disponible
-        </span>
-      );
-    }
-    if (estado === 'ocupado') {
-      return (
-        <span className="mapa-badge badge-ocupado">
-          <span className="dot dot-blue"></span>
-          Ocupado
-        </span>
-      );
-    }
+    const variantMap = {
+      disponible: 'success',
+      ocupado: 'warning',
+      mantenimiento: 'danger',
+    };
+    const labelMap = {
+      disponible: 'Disponible',
+      ocupado: 'Ocupado',
+      mantenimiento: 'En Mantenimiento',
+    };
     return (
-      <span className="mapa-badge badge-mantenimiento">
-        <span className="dot dot-red"></span>
-        En Mantenimiento
-      </span>
+      <StatusBadge
+        estado={labelMap[estado] || estado}
+        variant={variantMap[estado] || 'default'}
+        showDot
+      />
     );
   };
 
   const tituloBloque =
-    ambientesPaginados.length > 0 &&
-    ambientesPaginados.every((a) => a.torre === ambientesPaginados[0].torre)
-      ? ambientesPaginados[0].torre
+    itemsPaginados.length > 0 &&
+    itemsPaginados.every((a) => a.torre === itemsPaginados[0].torre)
+      ? itemsPaginados[0].torre
       : 'Todos los Bloques y Torres';
+
+  const indiceInicio = datosFiltrados.length === 0 ? 0 : (paginaActual - 1) * ITEMS_POR_PAGINA + 1;
+  const indiceFin = Math.min(paginaActual * ITEMS_POR_PAGINA, datosFiltrados.length);
+  const resumenTexto = datosFiltrados.length === 0
+    ? '0 de 0 ambientes auditados'
+    : `Mostrando ${indiceInicio} - ${indiceFin} de ${datosFiltrados.length} ambientes auditados`;
+
+  const filterItems = [
+    { key: 'todos', label: 'Todos', count: contadores.todos },
+    { key: 'disponible', label: 'Disponibles', count: contadores.disponible, dotColor: '#39a900' },
+    { key: 'ocupado', label: 'Ocupados', count: contadores.ocupado, dotColor: '#3c627f' },
+    { key: 'mantenimiento', label: 'En Mantenimiento', count: contadores.mantenimiento, dotColor: '#ba1a1a' },
+  ];
 
   return (
     <div className="coord-content">
-      <div className="page-header">
-        <div className="nsw-eyebrow-pill">
-          <span className="nsw-dot green" />
-          <span>COORDINACIÓN ACADÉMICA • CIDE SOACHA</span>
-        </div>
-        <h1 className="page-title">Mapa de Ambientes</h1>
-        <p className="page-subtitle">
-          Consulta la disponibilidad y encuentra un ambiente para continuar la formación.
-        </p>
-      </div>
+      <PageHeader
+        modulo="COORDINACIÓN ACADÉMICA • CIDE SOACHA"
+        title="Mapa de Ambientes"
+        subtitle="Consulta la disponibilidad y encuentra un ambiente para continuar la formación."
+      />
 
       {/* Tarjeta de Búsqueda y Filtros */}
       <section className="mapa-filter-card">
-        <div className="search-box-wrapper">
-          <svg className="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#94A3B8" strokeWidth="2">
-            <circle cx="11" cy="11" r="8" />
-            <line x1="21" y1="21" x2="16.65" y2="16.65" />
-          </svg>
-          <input
-            ref={searchInputRef}
-            type="text"
-            className="search-input-slate"
-            placeholder="Buscar por aula (#Amb-...), tipo o especialidad..."
-            value={busqueda}
-            onChange={(e) => setBusqueda(e.target.value)}
-          />
-          {busqueda && (
-            <button type="button" className="clear-search-btn" onClick={() => setBusqueda('')}>
-              ✕
-            </button>
-          )}
-          <div className="shortcut-kbd-group hide-mobile">
-            <span>Ctrl</span>
-            <span>+</span>
-            <span>K</span>
-          </div>
-        </div>
+        <SearchFilterBar
+          value={busqueda}
+          onChange={setBusqueda}
+          onClear={limpiarFiltros}
+          placeholder="Buscar por aula (#Amb-...), tipo o especialidad..."
+          inputRef={searchInputRef}
+        />
 
-        <div className="filter-pills-row">
-          <button
-            type="button"
-            className={`filter-pill ${filtroEstado === 'todos' ? 'active-all' : ''}`}
-            onClick={() => setFiltroEstado('todos')}
-          >
-            <span>Todos</span>
-            <span className="pill-count">{contadores.todos}</span>
-          </button>
-
-          <button
-            type="button"
-            className={`filter-pill ${filtroEstado === 'disponible' ? 'active-status' : ''}`}
-            onClick={() => setFiltroEstado('disponible')}
-          >
-            <span className="dot dot-green-bright"></span>
-            <span>Disponibles</span>
-            <span className="pill-count">{contadores.disponible}</span>
-          </button>
-
-          <button
-            type="button"
-            className={`filter-pill ${filtroEstado === 'ocupado' ? 'active-status' : ''}`}
-            onClick={() => setFiltroEstado('ocupado')}
-          >
-            <span className="dot dot-blue"></span>
-            <span>Ocupados</span>
-            <span className="pill-count">{contadores.ocupado}</span>
-          </button>
-
-          <button
-            type="button"
-            className={`filter-pill ${filtroEstado === 'mantenimiento' ? 'active-status' : ''}`}
-            onClick={() => setFiltroEstado('mantenimiento')}
-          >
-            <span className="dot dot-red"></span>
-            <span>En Mantenimiento</span>
-            <span className="pill-count">{contadores.mantenimiento}</span>
-          </button>
-        </div>
+        <FilterPillsRow
+          items={filterItems}
+          activeKey={filtroActivo}
+          onChange={setFiltroActivo}
+        />
       </section>
 
       {/* Encabezado de Bloque */}
@@ -403,14 +346,14 @@ export const MapaAmbientes = () => {
         </div>
 
         <span className="tower-badge-right">
-          Total {ambientesPaginados.length} Ambientes mostrados
+          Total {itemsPaginados.length} Ambientes mostrados
         </span>
       </div>
 
       {/* Grid de Tarjetas */}
-      {ambientesPaginados.length > 0 ? (
+      {itemsPaginados.length > 0 ? (
         <div className="mapa-cards-grid">
-          {ambientesPaginados.map((amb) => (
+          {itemsPaginados.map((amb) => (
             <article key={amb.id} className="mapa-env-card">
               <div className="env-card-body">
                 <div className="env-card-top">
@@ -479,65 +422,22 @@ export const MapaAmbientes = () => {
         </div>
       ) : (
         <div className="mapa-empty-box">
-          <p>No se encontraron ambientes que coincidan con "{busqueda}".</p>
-          <Button
-            variant="secondary"
-            onClick={() => {
-              setBusqueda('');
-              setFiltroEstado('todos');
-            }}
-          >
-            Restablecer filtros
-          </Button>
+          <EmptyState
+            message={`No se encontraron ambientes que coincidan con "${busqueda}".`}
+            onReset={limpiarFiltros}
+            resetLabel="Restablecer filtros"
+          />
         </div>
       )}
 
       {/* Paginación Inferior */}
       <footer className="mapa-pagination-bar">
-        <div className="mapa-pag-info">
-          <span className="nsw-dot green"></span>
-          <span>
-            Mostrando{' '}
-            <strong>
-              {ambientesFiltrados.length === 0 ? 0 : indiceInicio + 1} -{' '}
-              {Math.min(indiceFin, ambientesFiltrados.length)}
-            </strong>{' '}
-            de <strong>{ambientesFiltrados.length}</strong> ambientes auditados
-          </span>
-        </div>
-
-        <div className="mapa-pag-buttons">
-          <button
-            type="button"
-            className="pag-text-btn"
-            disabled={paginaActual === 1}
-            onClick={() => setPaginaActual((p) => Math.max(1, p - 1))}
-          >
-            ‹ Anterior
-          </button>
-
-          <div className="pag-num-group">
-            {Array.from({ length: totalPaginas }, (_, i) => i + 1).map((num) => (
-              <button
-                key={num}
-                type="button"
-                className={`page-num-btn ${paginaActual === num ? 'active' : ''}`}
-                onClick={() => setPaginaActual(num)}
-              >
-                {num}
-              </button>
-            ))}
-          </div>
-
-          <button
-            type="button"
-            className="pag-text-btn"
-            disabled={paginaActual === totalPaginas}
-            onClick={() => setPaginaActual((p) => Math.min(totalPaginas, p + 1))}
-          >
-            Siguiente ›
-          </button>
-        </div>
+        <PaginationControls
+          paginaActual={paginaActual}
+          totalPaginas={totalPaginas}
+          onPageChange={irAPagina}
+          resumen={resumenTexto}
+        />
       </footer>
 
       {/* MODAL DETALLE Y ASIGNACIÓN DE AMBIENTE */}

@@ -250,3 +250,417 @@ body {
   grid-template-columns: 1fr 1fr;
   gap: 12px;
 }
+
+/* ================= PAGINACIÓN REUTILIZABLE (PaginationControls) ================= */
+.pagination-controls {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.pagination-summary {
+  font-size: 12px;
+  color: var(--text-muted);
+  margin: 0;
+}
+
+.pagination-pages {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.page-arrow-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 32px;
+  height: 32px;
+  padding: 0 8px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  background-color: var(--bg-surface);
+  color: var(--text-body);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+.page-arrow-btn:hover:not(:disabled) {
+  background-color: var(--bg-muted);
+  border-color: var(--border-strong);
+}
+.page-arrow-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.page-num-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 32px;
+  height: 32px;
+  padding: 0 8px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  background-color: var(--bg-surface);
+  color: var(--text-body);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+.page-num-btn:hover:not(:disabled):not(.nsw-page-btn--active) {
+  background-color: var(--bg-muted);
+  border-color: var(--border-strong);
+}
+.page-num-btn.nsw-page-btn--active {
+  background-color: var(--color-primary);
+  border-color: var(--color-primary);
+  color: #ffffff;
+}
+.page-num-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* ================= BÚSQUEDA REUTILIZABLE ================= */
+.nsw-search-input {
+  width: 100%;
+  padding: 10px 14px 10px 40px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  background-color: var(--bg-surface);
+  color: var(--text-main);
+  font-size: 13px;
+  font-family: inherit;
+}
+.nsw-search-input:focus {
+  outline: none;
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px var(--color-primary-light);
+}
+
+/* ================= FILTROS TIPO PILL REUTILIZABLES ================= */
+.nsw-filter-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-full);
+  background-color: var(--bg-surface);
+  color: var(--text-body);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+.nsw-filter-pill:hover:not(.nsw-filter-pill--active) {
+  border-color: var(--border-strong);
+  background-color: var(--bg-muted);
+}
+.nsw-filter-pill--active {
+  background-color: var(--color-primary-light);
+  border-color: var(--color-primary-border);
+  color: var(--color-primary-dark);
+}
+.nsw-filter-pill .pill-count {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 8px;
+  background-color: rgba(0,0,0,0.06);
+  border-radius: var(--radius-full);
+}
+
+/* ================= PAGINACIÓN REUTILIZABLE ================= */
+.nsw-page-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 32px;
+  height: 32px;
+  padding: 0 8px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  background-color: var(--bg-surface);
+  color: var(--text-body);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+.nsw-page-btn:hover:not(.nsw-page-btn--active):not(:disabled) {
+  background-color: var(--bg-muted);
+  border-color: var(--border-strong);
+}
+.nsw-page-btn--active {
+  background-color: var(--color-primary);
+  border-color: var(--color-primary);
+  color: #ffffff;
+}
+.nsw-page-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.nsw-page-arrow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 32px;
+  height: 32px;
+  padding: 0 8px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  background-color: var(--bg-surface);
+  color: var(--text-body);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+.nsw-page-arrow:hover:not(:disabled) {
+  background-color: var(--bg-muted);
+  border-color: var(--border-strong);
+}
+.nsw-page-arrow:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* ================= BADGES DE ESTADO REUTILIZABLES ================= */
+.nsw-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 8px;
+  border-radius: var(--radius-sm);
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+}
+.nsw-badge .dot {
+  width: 6px;
+  height: 6px;
+  border-radius: var(--radius-full);
+  flex-shrink: 0;
+}
+
+.nsw-badge--bloqueante {
+  background-color: var(--color-danger-light);
+  color: var(--color-danger);
+}
+.nsw-badge--bloqueante .dot { background-color: var(--color-danger); }
+
+.nsw-badge--parcial {
+  background-color: var(--color-secondary-light);
+  color: var(--color-secondary);
+}
+.nsw-badge--parcial .dot { background-color: var(--color-secondary); }
+
+.nsw-badge--menor {
+  background-color: #fef3c7;
+  color: #d97706;
+}
+.nsw-badge--menor .dot { background-color: #d97706; }
+
+.nsw-badge--operativo {
+  background-color: var(--color-primary-light);
+  color: var(--color-primary-dark);
+}
+.nsw-badge--operativo .dot { background-color: var(--color-primary); }
+
+.nsw-badge--mantenimiento {
+  background-color: var(--color-danger-light);
+  color: var(--color-danger);
+}
+.nsw-badge--mantenimiento .dot { background-color: var(--color-danger); }
+
+.nsw-badge--revision {
+  background-color: var(--color-secondary-light);
+  color: var(--color-secondary);
+}
+.nsw-badge--revision .dot { background-color: var(--color-secondary); }
+
+.nsw-badge--placa {
+  background-color: var(--bg-muted);
+  color: var(--color-secondary);
+  font-family: monospace;
+  font-size: 10px;
+  padding: 2px 6px;
+}
+
+/* ================= DRAWER LATERAL REUTILIZABLE ================= */
+.nsw-drawer-overlay {
+  position: fixed;
+  inset: 0;
+  background-color: rgba(15, 23, 42, 0.35);
+  backdrop-filter: blur(4px);
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 16px;
+}
+.nsw-drawer-panel {
+  background: var(--bg-surface);
+  border-radius: var(--radius-lg) 0 0 var(--radius-lg);
+  border-left: 1px solid var(--border-color);
+  box-shadow: var(--shadow-lg);
+  width: 100%;
+  max-width: 420px;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.nsw-drawer-header {
+  padding: 20px;
+  border-bottom: 1px solid var(--border-color);
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+}
+.nsw-drawer-body {
+  flex: 1;
+  padding: 20px;
+  overflow-y: auto;
+}
+.nsw-drawer-footer {
+  padding: 16px 20px;
+  border-top: 1px solid var(--border-color);
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+}
+.nsw-drawer-close-btn {
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  padding: 4px;
+  line-height: 1;
+}
+.nsw-drawer-close-btn:hover {
+  color: var(--text-main);
+}
+
+/* ================= MODAL REUTILIZABLE ================= */
+.nsw-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background-color: rgba(15, 23, 42, 0.45);
+  backdrop-filter: blur(4px);
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+.nsw-modal {
+  background: var(--bg-surface);
+  border-radius: var(--radius-xl);
+  border: 1px solid var(--border-color);
+  box-shadow: var(--shadow-lg);
+  width: 100%;
+  max-width: 520px;
+  max-height: 90vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.nsw-modal-header {
+  padding: 20px 24px;
+  border-bottom: 1px solid var(--border-color);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.nsw-modal-body {
+  flex: 1;
+  padding: 24px;
+  overflow-y: auto;
+}
+.nsw-modal-footer {
+  padding: 16px 24px;
+  border-top: 1px solid var(--border-color);
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+}
+.nsw-modal-close {
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  padding: 6px;
+  line-height: 1;
+}
+.nsw-modal-close:hover {
+  color: var(--text-main);
+}
+
+/* ================= BOTÓN LIMPIAR BÚSQUEDA ================= */
+.nsw-clear-btn {
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  padding: 4px;
+  font-size: 14px;
+  line-height: 1;
+}
+.nsw-clear-btn:hover {
+  color: var(--color-danger);
+}
+
+/* ================= INFO BOX (TARJETA DE INFORMACIÓN) ================= */
+.nsw-info-box {
+  background-color: var(--bg-muted);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  padding: 12px 16px;
+  font-size: 13px;
+  color: var(--text-body);
+}
+
+/* ================= META CARD (METADATOS PROTEGIDOS) ================= */
+.nsw-meta-card {
+  background: var(--bg-surface);
+  padding: 10px 14px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-color);
+  font-size: 12px;
+  color: var(--text-body);
+}
+
+/* ================= ALERTAS INLINE (BANNERS DE ERROR/ÉXITO) ================= */
+.nsw-alert-inline {
+  padding: 10px 14px;
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  font-weight: 500;
+  margin-bottom: 12px;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+.nsw-alert-inline--error {
+  background-color: var(--color-danger-light);
+  border: 1px solid #fca5a5;
+  color: #991b1b;
+}
+.nsw-alert-inline--success {
+  background-color: var(--color-primary-light);
+  border: 1px solid var(--color-primary-border);
+  color: var(--color-primary-dark);
+}
+.nsw-alert-inline--warning {
+  background-color: #fef3c7;
+  border: 1px solid #fcd34d;
+  color: #d97706;
+}
