@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useRef, useEffect } from 'react';
+import React, { useState, useMemo, useRef, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Home,
@@ -13,18 +13,8 @@ import {
 } from 'lucide-react';
 import { useAlert } from '../../context/AlertContext/AlertContext';
 import Button from '../../components/Button/Button';
+import instructorService from '../../services/instructorService';
 import './ConsultaMateriales.css';
-
-const INVENTARIO_INICIAL = [
-  { id: 'AST-305-08', categoria: 'computo', nombre: 'PC Lenovo ThinkCentre M70a', desc: 'All-In-One Core i7 16GB RAM', placa: '98564215421', serial: 'S/N: LNV-2024-8891', puesto: 'Puesto Aprendiz 08', estado: 'Operativo', cuentadante: 'Ing. Carlos Mendoza R. (C.C. 80.234.120)', ram: '16 GB DDR4 (2x8GB)', almacenamiento: 'SSD NVMe 512 GB', procesador: 'Intel Core i7-10700', red: 'Gigabit LAN + Wi-Fi 6', observaciones: 'Mantenimiento preventivo ejecutado en el trimestre anterior.' },
-  { id: 'AST-305-TV', categoria: 'audiovisual', nombre: 'Smart TV 65" LG UHD 4K', desc: 'Pantalla interactiva montaje en pared', placa: 'SENA-77341', serial: 'S/N: LG-90124-TV', puesto: 'Muro Principal Frontal', estado: 'Operativo', cuentadante: 'Ing. Carlos Mendoza R.', ram: 'N/A', almacenamiento: '32 GB eMMC', procesador: 'Quad Core Processor 4K', red: 'Wi-Fi 5 + RJ45', observaciones: 'Funcionando adecuadamente con HDMI 2 activo.' },
-  { id: 'AST-305-SW', categoria: 'redes', nombre: 'Switch Cisco Catalyst 2960 24P', desc: 'Switch administrable rack principal', placa: 'SENA-99014', serial: 'S/N: CSC-24P-8810', puesto: 'Rack Gabinete Torre A', estado: 'En Mantenimiento', cuentadante: 'Mesa TI CIDE', ram: '512 MB', almacenamiento: '128 MB Flash', procesador: 'Cisco Networking SoC', red: '24 Puertos Ethernet 10/100/1000', observaciones: 'Reportada falla en módulo PoE. En revisión por laboratorio.' },
-  { id: 'AST-305-09', categoria: 'computo', nombre: 'PC Lenovo ThinkCentre M70a', desc: 'All-In-One Core i7 16GB RAM', placa: 'SENA-89212', serial: 'S/N: LNV-2024-8892', puesto: 'Puesto Aprendiz 09', estado: 'Operativo', cuentadante: 'Ing. Carlos Mendoza R.', ram: '16 GB DDR4', almacenamiento: 'SSD NVMe 512 GB', procesador: 'Intel Core i7-10700', red: 'Gigabit LAN', observaciones: 'Operativo en perfecta conformidad.' },
-  { id: 'AST-305-AC', categoria: 'mobiliario', nombre: 'Sistema Aire York 24000 BTU', desc: 'Unidad minisplit inverter', placa: 'SENA-55219', serial: 'S/N: YRK-AC-1102', puesto: 'Pared Lateral Sur', estado: 'En Revisión', cuentadante: 'Mantenimiento Locativo', ram: 'N/A', almacenamiento: 'N/A', procesador: 'Inverter Board', red: 'N/A', observaciones: 'Programada revisión por drenaje de condensado.' },
-  { id: 'AST-305-VB', categoria: 'audiovisual', nombre: 'Video Beam Epson PowerLite Pro', desc: 'Proyector HDMI / Techo', placa: 'SENA-66108', serial: 'S/N: EPS-VB-4421', puesto: 'Soporte Techo Centro', estado: 'Operativo', cuentadante: 'Ing. Carlos Mendoza R.', ram: 'N/A', almacenamiento: 'N/A', procesador: '3LCD Engine', red: 'HDMI / VGA / USB', observaciones: 'Lámpara con 420 horas de uso.' },
-  { id: 'AST-305-10', categoria: 'computo', nombre: 'PC HP ProDesk 400 G6', desc: 'Torre Slim Core i5 8GB RAM', placa: 'SENA-33104', serial: 'S/N: HP-2024-9901', puesto: 'Puesto Aprendiz 10', estado: 'Operativo', cuentadante: 'Ing. Carlos Mendoza R.', ram: '8 GB DDR4', almacenamiento: 'SSD 256 GB', procesador: 'Intel Core i5-10500', red: 'Gigabit LAN', observaciones: 'Equipo asignado temporalmente.' },
-  { id: 'AST-305-AP', categoria: 'redes', nombre: 'Access Point Aruba AP-505', desc: 'Punto de acceso Wi-Fi 6 empresarial', placa: 'SENA-44102', serial: 'S/N: ARB-WIFI-9902', puesto: 'Techo Sector B', estado: 'Operativo', cuentadante: 'Mesa TI CIDE', ram: '256 MB', almacenamiento: '64 MB', procesador: 'Aruba Networking Dual Core', red: 'Wi-Fi 6 Dual Band + PoE', observaciones: 'Funcionamiento óptimo cobertura aula 305.' },
-];
 
 const CATEGORIAS = [
   { key: 'todos', label: 'Todos los Materiales' },
@@ -54,12 +44,43 @@ const descargarCSV = (filename, headers, rows) => {
   URL.revokeObjectURL(url);
 };
 
+// Mapea un equipo del backend al formato usado por la UI existente.
+const equipoAUI = (e) => {
+  const placa = e.placa || {};
+  const especificaciones = e.especificaciones || {};
+  const cuentadante = e.cuentadante || {};
+  const cuentadanteNombre =
+    cuentadante.email ||
+    [cuentadante.first_name, cuentadante.last_name].filter(Boolean).join(' ') ||
+    '—';
+  return {
+    id: e.codigo_activo || String(e.id),
+    categoria: e.categoria || 'otros',
+    nombre: e.nombre || 'Sin nombre',
+    desc: e.descripcion || '',
+    placa: placa.numero_placa || '—',
+    serial: placa.serial_fabricante || '—',
+    puesto: e.puesto_ubicacion || '—',
+    estado: e.estado_operativo || 'Operativo',
+    cuentadante: cuentadanteNombre,
+    observaciones: e.observaciones || '',
+    ram: especificaciones.ram || 'N/A',
+    almacenamiento: especificaciones.almacenamiento || 'N/A',
+    procesador: especificaciones.procesador || 'N/A',
+    red: especificaciones.red || 'N/A',
+  };
+};
+
 export const ConsultaMateriales = () => {
   const navigate = useNavigate();
   const { showAlert } = useAlert() || {};
   const exportMenuRef = useRef(null);
 
-  const [inventario, setInventario] = useState(INVENTARIO_INICIAL);
+  const [inventario, setInventario] = useState([]);
+  const [totalCount, setTotalCount] = useState(0);
+  const [isLoading, setIsLoading] = useState(true);
+  const [errorMessage, setErrorMessage] = useState('');
+
   const [activeCategory, setActiveCategory] = useState('todos');
   const [searchTerm, setSearchTerm] = useState('');
   const [sortOrder, setSortOrder] = useState('puesto');
@@ -71,6 +92,36 @@ export const ConsultaMateriales = () => {
   const [estadoEdit, setEstadoEdit] = useState('');
   const [obsEdit, setObsEdit] = useState('');
 
+  const fetchEquipos = useCallback(async (params) => {
+    setIsLoading(true);
+    setErrorMessage('');
+    try {
+      const data = await instructorService.getEquipos(params);
+      const results = Array.isArray(data) ? data : data.results || [];
+      setInventario(results.map(equipoAUI));
+      setTotalCount(Array.isArray(data) ? data.length : (data.count || results.length));
+    } catch (err) {
+      setErrorMessage(err?.message || 'No se pudo cargar el inventario de equipos.');
+      setInventario([]);
+      setTotalCount(0);
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    const params = {};
+    if (activeCategory !== 'todos') {
+      params.categoria = activeCategory;
+    }
+    if (searchTerm) {
+      params.search = searchTerm;
+    }
+    params.page = currentPage;
+    params.page_size = itemsPerPage;
+    fetchEquipos(params);
+  }, [activeCategory, searchTerm, currentPage, itemsPerPage, fetchEquipos]);
+
   useEffect(() => {
     const onOutside = (e) => {
       if (exportMenuRef.current && !exportMenuRef.current.contains(e.target)) {
@@ -81,13 +132,19 @@ export const ConsultaMateriales = () => {
     return () => document.removeEventListener('mousedown', onOutside);
   }, []);
 
-  const counts = useMemo(() => ({
-    todos: inventario.length,
-    computo: inventario.filter((i) => i.categoria === 'computo').length,
-    audiovisual: inventario.filter((i) => i.categoria === 'audiovisual').length,
-    redes: inventario.filter((i) => i.categoria === 'redes').length,
-    mobiliario: inventario.filter((i) => i.categoria === 'mobiliario').length,
-  }), [inventario]);
+  const counts = useMemo(() => {
+    const c = {
+      todos: inventario.length,
+      computo: 0,
+      audiovisual: 0,
+      redes: 0,
+      mobiliario: 0,
+    };
+    inventario.forEach((i) => {
+      if (c[i.categoria] !== undefined) c[i.categoria] += 1;
+    });
+    return c;
+  }, [inventario]);
 
   const inventarioFiltrado = useMemo(() => {
     const term = searchTerm.toLowerCase();
@@ -118,6 +175,8 @@ export const ConsultaMateriales = () => {
 
   const handleGuardarCambios = () => {
     if (!selectedEquipo) return;
+    // Nota: el endpoint /api/equipos/ está restringido a coordinación/soporte (403 para instructor).
+    // La actualización local se refleja en la UI; para persistir se requiere rol adecuado.
     setInventario((prev) =>
       prev.map((item) => (item.id === selectedEquipo.id ? { ...item, estado: estadoEdit, observaciones: obsEdit } : item))
     );
@@ -142,7 +201,7 @@ export const ConsultaMateriales = () => {
       return;
     }
     descargarCSV(
-      `Inventario_Ambiente305_CIDE_${new Date().toISOString().slice(0, 10)}.csv`,
+      `Inventario_CIDE_${new Date().toISOString().slice(0, 10)}.csv`,
       ['ID Activo', 'Categoría', 'Elemento', 'Descripción', 'Placa SENA', 'Serial', 'Ubicación', 'Estado', 'Cuentadante', 'Observaciones'],
       inventarioFiltrado.map((i) => [i.id, i.categoria.toUpperCase(), i.nombre, i.desc, i.placa, i.serial, i.puesto, i.estado, i.cuentadante, i.observaciones])
     );
@@ -176,7 +235,7 @@ export const ConsultaMateriales = () => {
       </tr>`).join('');
 
     win.document.write(`
-      <!DOCTYPE html><html><head><title>Acta Inventario Ambiente 305 - NovedadSoft</title>
+      <!DOCTYPE html><html><head><title>Acta Inventario CIDE - NovedadSoft</title>
       <style>
         body{font-family:'Segoe UI',Arial,sans-serif;padding:32px;color:#0F172A;}
         .header{border-bottom:3px solid #39A900;padding-bottom:14px;margin-bottom:20px;display:flex;justify-content:space-between;align-items:center;}
@@ -189,7 +248,7 @@ export const ConsultaMateriales = () => {
         .firma{border-top:1px solid #475569;padding-top:6px;font-size:11px;color:#334155;}
       </style></head><body>
         <div class="header">
-          <div><h1 style="font-size:19px;margin:0;">SENA CIDE Soacha • Acta de Inventario Físico de Ambiente</h1><p style="font-size:12px;color:#64748B;margin:4px 0 0;">Ambiente 305 - Laboratorio TIDC I • Categoría: ${activeCategory.toUpperCase()}</p></div>
+          <div><h1 style="font-size:19px;margin:0;">SENA CIDE Soacha • Acta de Inventario Físico de Ambiente</h1><p style="font-size:12px;color:#64748B;margin:4px 0 0;">Categoría: ${activeCategory.toUpperCase()}</p></div>
           <div style="text-align:right;font-size:11px;"><strong>Verificación:</strong><br/>${new Date().toLocaleDateString('es-CO')}</div>
         </div>
         <div class="summary">
@@ -209,6 +268,38 @@ export const ConsultaMateriales = () => {
     win.focus();
     setTimeout(() => win.print(), 300);
   };
+
+  const sinPermiso = errorMessage && (errorMessage.includes('403') || errorMessage.includes('permiso'));
+
+  if (isLoading && inventario.length === 0) {
+    return (
+      <div className="consulta-body-container" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: '60vh', color: '#64748B' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '14px' }}>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{ animation: 'spin 1s linear infinite' }}>
+            <path strokeLinecap="round" strokeLinejoin="round" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+          <span>Cargando inventario de equipos...</span>
+        </div>
+      </div>
+    );
+  }
+
+  if (errorMessage && inventario.length === 0) {
+    return (
+      <div className="consulta-body-container" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: '60vh', textAlign: 'center', padding: '24px' }}>
+        <div style={{ fontSize: '48px', marginBottom: '16px' }}>⚠️</div>
+        <h2 style={{ color: '#0F172A', marginBottom: '8px' }}>No se pudo cargar el inventario</h2>
+        <p style={{ color: '#64748B', maxWidth: '400px', margin: '0 auto 16px' }}>
+          {sinPermiso
+            ? 'Tu rol no tiene permiso para consultar el inventario de equipos. Esta funcionalidad está disponible para Coordinación y Soporte Técnico.'
+            : errorMessage}
+        </p>
+        <Button variant="primary" onClick={() => navigate('/instructor/reportar-novedad')} style={{ marginTop: '8px' }}>
+          <span>Ir a Reportar Novedad</span>
+        </Button>
+      </div>
+    );
+  }
 
   return (
     <div className="consulta-body-container">
@@ -261,7 +352,7 @@ export const ConsultaMateriales = () => {
       {/* Filtros y categorías */}
       <div className="search-filter-section">
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '16px' }}>
-          <div className="search-input-box">
+          <div className="search-input-box" style={{ position: 'relative' }}>
             <span style={{ position: 'absolute', left: '14px', top: '50%', transform: 'translateY(-50%)', color: '#94A3B8', display: 'flex' }}>
               <Search size={16} />
             </span>

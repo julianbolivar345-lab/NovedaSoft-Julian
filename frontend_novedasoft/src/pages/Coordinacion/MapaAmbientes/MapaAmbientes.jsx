@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useCallback, useEffect } from 'react';
 import { useAlert } from '../../../context/AlertContext/AlertContext';
 import Button from '../../../components/Button/Button';
 import {
@@ -14,162 +14,100 @@ import {
   EmptyState,
   PaginationControls,
 } from '../../../components/common';
+import coordinacionService from '../../../services/coordinacionService';
+import { api } from '../../../services/api';
 import './MapaAmbientes.css';
-
-const AMBIENTES_DATA = [
-  {
-    id: 1,
-    codigo: 'Amb 305',
-    nombre: 'Lab TIDC I',
-    especialidad: 'ADSO - Software',
-    torre: 'Torre A • Pisos 2 y 3',
-    estado: 'disponible',
-    disponibilidadTexto: 'Libre todo el día',
-    caracteristicas: [
-      { tipo: 'pc', texto: '32 Equipos' },
-      { tipo: 'lan', texto: 'Red LAN GigE' },
-      { tipo: 'ac', texto: 'Aire Climatizado' },
-      { tipo: 'proyector', texto: 'Videoproyector' },
-    ],
-    fichaActual: null,
-    capacidadResumen: null,
-    cuentadante: 'Ing. Carlos Mendoza R.',
-  },
-  {
-    id: 2,
-    codigo: 'Amb 204',
-    nombre: 'Lab Redes',
-    especialidad: 'TPS - Infraestructura',
-    torre: 'Torre A • Pisos 2 y 3',
-    estado: 'ocupado',
-    disponibilidadTexto: 'Libera a las 12:30 PM',
-    fichaActual: '2712490 (Jornada Mañana)',
-    capacidadLabel: 'Capacidad & Rack:',
-    capacidadResumen: '28 Puestos • Rack B Cisco',
-    caracteristicas: [
-      { tipo: 'pc', texto: '28 Puestos Especializados' },
-      { tipo: 'lan', texto: 'Rack B Cisco Catalyst' },
-      { tipo: 'ac', texto: 'Climatización de Rack' },
-    ],
-    cuentadante: 'Ing. Sandra Milena Ortiz',
-  },
-  {
-    id: 3,
-    codigo: 'Amb 301',
-    nombre: 'Lab Software',
-    especialidad: 'ADSO - Desarrollo',
-    torre: 'Torre A • Pisos 2 y 3',
-    estado: 'disponible',
-    disponibilidadTexto: 'Disponible todo el turno',
-    caracteristicas: [
-      { tipo: 'pc', texto: '30 Equipos Core i7' },
-      { tipo: 'lan', texto: 'Fibra Óptica' },
-      { tipo: 'audio', texto: 'Audio Integrado' },
-      { tipo: 'proyector', texto: 'Smartboard 75"' },
-    ],
-    fichaActual: null,
-    capacidadResumen: null,
-    cuentadante: 'Ing. Julián Bolívar',
-  },
-  {
-    id: 4,
-    codigo: 'Amb 302',
-    nombre: 'Multimedia',
-    especialidad: 'DGM - Diseño Gráfico',
-    torre: 'Torre A • Pisos 2 y 3',
-    estado: 'disponible',
-    disponibilidadTexto: 'Libre hasta 02:00 PM',
-    caracteristicas: [
-      { tipo: 'pc', texto: '25 Puestos iMac 24"' },
-      { tipo: 'pen', texto: 'Tabletas Wacom' },
-      { tipo: 'apps', texto: 'Suite Adobe 2024' },
-      { tipo: 'light', texto: 'Iluminación CRI 95' },
-    ],
-    fichaActual: null,
-    capacidadResumen: null,
-    cuentadante: 'Dis. Laura Gómez',
-  },
-  {
-    id: 5,
-    codigo: 'Amb 201',
-    nombre: 'Electrónica',
-    especialidad: 'Automatización',
-    torre: 'Torre A • Pisos 2 y 3',
-    estado: 'ocupado',
-    disponibilidadTexto: 'Libera a las 11:30 AM',
-    fichaActual: '2685910 (Mantenimiento Ind.)',
-    capacidadLabel: 'Capacidad & Equipos:',
-    capacidadResumen: '24 Bancos de Trabajo • Osciloscopios',
-    caracteristicas: [
-      { tipo: 'tool', texto: '24 Bancos de Trabajo' },
-      { tipo: 'wave', texto: 'Osciloscopios Digitales' },
-      { tipo: 'ac', texto: 'Extracción de Humos' },
-    ],
-    cuentadante: 'Ing. Roberto Díaz',
-  },
-  {
-    id: 6,
-    codigo: 'Amb 202',
-    nombre: 'Telecomunicaciones',
-    especialidad: 'Redes Inalámbricas',
-    torre: 'Torre A • Pisos 2 y 3',
-    estado: 'disponible',
-    disponibilidadTexto: 'Libre todo el día',
-    caracteristicas: [
-      { tipo: 'pc', texto: '26 Puestos Especiales' },
-      { tipo: 'wifi', texto: 'Antenas Wi-Fi 6E' },
-      { tipo: 'lan', texto: 'Kit Fusión Fibra' },
-      { tipo: 'proyector', texto: 'Pantalla 65" 4K' },
-    ],
-    fichaActual: null,
-    capacidadResumen: null,
-    cuentadante: 'Ing. Andrés Felipe Rojas',
-  },
-  {
-    id: 7,
-    codigo: 'Amb 104',
-    nombre: 'Taller Electricidad',
-    especialidad: 'Instalaciones Residenciales',
-    torre: 'Torre B • Piso 1',
-    estado: 'mantenimiento',
-    disponibilidadTexto: 'Mantenimiento preventivo hasta mañana',
-    fichaActual: 'Sin ficha (Intervención Locativa)',
-    capacidadLabel: 'Motivo técnico:',
-    capacidadResumen: 'Cambio de tableros trifásicos',
-    caracteristicas: [
-      { tipo: 'tool', texto: '20 Tableros Didácticos' },
-      { tipo: 'wave', texto: 'Multímetros Fluke' },
-    ],
-    cuentadante: 'Téc. Jorge Herrera',
-  },
-  {
-    id: 8,
-    codigo: 'Amb 306',
-    nombre: 'Lab Base de Datos',
-    especialidad: 'ADSO - Analítica',
-    torre: 'Torre A • Pisos 2 y 3',
-    estado: 'disponible',
-    disponibilidadTexto: 'Libre todo el día',
-    caracteristicas: [
-      { tipo: 'pc', texto: '30 Equipos 32GB RAM' },
-      { tipo: 'lan', texto: 'Servidor Local PostgreSQL' },
-      { tipo: 'ac', texto: 'Aire Climatizado' },
-      { tipo: 'proyector', texto: 'Videoproyector HD' },
-    ],
-    fichaActual: null,
-    capacidadResumen: null,
-    cuentadante: 'Ing. Patricia Morales',
-  },
-];
 
 const ITEMS_POR_PAGINA = 6;
 
+const ESTADO_LABEL = {
+  disponible: 'Disponible',
+  ocupado: 'Ocupado',
+  mantenimiento: 'En Mantenimiento',
+};
+
+const ESTADO_VARIANT = {
+  disponible: 'success',
+  ocupado: 'warning',
+  mantenimiento: 'danger',
+};
+
+const TIPO_A_ESPECIALIDAD = {
+  aula: 'Aula Formativa',
+  laboratorio: 'Laboratorio',
+  auditorio: 'Auditorio',
+};
+
+const caracteristicasPorDefecto = (ambiente) => {
+  const specs = [];
+  if (ambiente.aforo_maximo) {
+    specs.push({ tipo: 'pc', texto: `${ambiente.aforo_maximo} Cupos` });
+  }
+  if (ambiente.bloque) {
+    specs.push({ tipo: 'lan', texto: `Bloque ${ambiente.bloque}` });
+  }
+  if (ambiente.piso) {
+    specs.push({ tipo: 'ac', texto: `Piso ${ambiente.piso}` });
+  }
+  specs.push({ tipo: 'tool', texto: `Tipo: ${TIPO_A_ESPECIALIDAD[ambiente.tipo] || ambiente.tipo}` });
+  return specs;
+};
+
 export const MapaAmbientes = () => {
   const { showAlert } = useAlert() || {};
-  const [ambientes, setAmbientes] = useState(AMBIENTES_DATA);
+  const [ambientes, setAmbientes] = useState([]);
   const [ambienteDetalle, setAmbienteDetalle] = useState(null);
   const [fichaAsignar, setFichaAsignar] = useState('');
+  const [isLoading, setIsLoading] = useState(true);
+  const [errorMessage, setErrorMessage] = useState('');
   const searchInputRef = useRef(null);
+
+  const cargarAmbientes = useCallback(async () => {
+    setIsLoading(true);
+    setErrorMessage('');
+    try {
+      const [ambData, userData] = await Promise.all([
+        coordinacionService.getAmbientes(),
+        api.get('/usuarios/'),
+      ]);
+      const ambientesList = Array.isArray(ambData) ? ambData : ambData.results || [];
+      const usuariosList = Array.isArray(userData) ? userData : userData.results || [];
+      const usuariosMap = {};
+      usuariosList.forEach((u) => { usuariosMap[u.id] = u; });
+
+      const mapeados = ambientesList.map((a) => {
+        const responsable = usuariosMap[a.responsable] || {};
+        const cuentadante = responsable.email || responsable.username || 'Sin asignar';
+        const torre = [a.bloque, a.piso].filter(Boolean).join(' • ');
+        return {
+          id: a.id,
+          codigo: a.codigo,
+          nombre: a.nombre,
+          especialidad: TIPO_A_ESPECIALIDAD[a.tipo] || a.tipo,
+          torre: torre || 'Sin torre asignada',
+          estado: a.estado || 'disponible',
+          disponibilidadTexto:
+            a.estado === 'disponible' ? 'Libre para asignación' :
+              a.estado === 'mantenimiento' ? 'En mantenimiento' : 'Ocupado',
+          fichaActual: null,
+          capacidadResumen: a.aforo_maximo ? `${a.aforo_maximo} cupos` : '—',
+          cuentadante,
+          caracteristicas: caracteristicasPorDefecto(a),
+        };
+      });
+
+      setAmbientes(mapeados);
+    } catch (err) {
+      setErrorMessage(err?.message || 'No se pudo cargar el mapa de ambientes.');
+      setAmbientes([]);
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    cargarAmbientes();
+  }, [cargarAmbientes]);
 
   const {
     busqueda,
@@ -207,32 +145,42 @@ export const MapaAmbientes = () => {
     setFichaAsignar('');
   };
 
-  const handleAsignarAmbiente = (e) => {
+  const handleAsignarAmbiente = async (e) => {
     e.preventDefault();
     if (!ambienteDetalle || !fichaAsignar.trim()) return;
 
-    setAmbientes((prev) =>
-      prev.map((amb) =>
-        amb.id === ambienteDetalle.id
-          ? {
-              ...amb,
-              estado: 'ocupado',
-              fichaActual: `${fichaAsignar.trim()} (Reasignación Coord.)`,
-              capacidadLabel: 'Capacidad:',
-              capacidadResumen: amb.caracteristicas[0]?.texto || 'Aula Formativa',
-              disponibilidadTexto: 'Ocupado por reasignación activa',
-            }
-          : amb
-      )
-    );
+    try {
+      await coordinacionService.actualizarAmbiente(ambienteDetalle.id, {
+        estado: 'ocupado',
+      });
 
-    showAlert?.({
-      title: 'Ambiente Asignado',
-      message: `${ambienteDetalle.codigo} asignado temporalmente a la ficha ${fichaAsignar.trim()}.`,
-      type: 'success',
-    });
+      setAmbientes((prev) =>
+        prev.map((amb) =>
+          amb.id === ambienteDetalle.id
+            ? {
+                ...amb,
+                estado: 'ocupado',
+                disponibilidadTexto: 'Ocupado por reasignación activa',
+                fichaActual: `${fichaAsignar.trim()} (Reasignación Coord.)`,
+              }
+            : amb
+        )
+      );
 
-    cerrarModal();
+      showAlert?.({
+        title: 'Ambiente Asignado',
+        message: `${ambienteDetalle.codigo} asignado temporalmente a la ficha ${fichaAsignar.trim()}.`,
+        type: 'success',
+      });
+
+      cerrarModal();
+    } catch (err) {
+      showAlert?.({
+        title: 'Error al asignar',
+        message: err?.message || 'No se pudo asignar el ambiente. Intente nuevamente.',
+        type: 'error',
+      });
+    }
   };
 
   const renderSpecIcon = (tipo) => {
@@ -309,6 +257,29 @@ export const MapaAmbientes = () => {
     { key: 'mantenimiento', label: 'En Mantenimiento', count: contadores.mantenimiento, dotColor: '#ba1a1a' },
   ];
 
+  if (isLoading && ambientes.length === 0) {
+    return (
+      <div className="coord-content" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: '60vh', color: '#64748B' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '14px' }}>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{ animation: 'spin 1s linear infinite' }}>
+            <path strokeLinecap="round" strokeLinejoin="round" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+          <span>Cargando mapa de ambientes...</span>
+        </div>
+      </div>
+    );
+  }
+
+  if (errorMessage && ambientes.length === 0) {
+    return (
+      <div className="coord-content" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: '60vh', textAlign: 'center', padding: '24px' }}>
+        <div style={{ fontSize: '48px', marginBottom: '16px' }}>⚠️</div>
+        <h2 style={{ color: '#0F172A', marginBottom: '8px' }}>No se pudo cargar el mapa de ambientes</h2>
+        <p style={{ color: '#64748B', maxWidth: '400px', margin: '0 auto 16px' }}>{errorMessage}</p>
+      </div>
+    );
+  }
+
   return (
     <div className="coord-content">
       <PageHeader
@@ -381,10 +352,10 @@ export const MapaAmbientes = () => {
                   <div className="env-specs-occupied">
                     <div className="occupied-row">
                       <span className="occ-label">Ficha actual:</span>
-                      <span className="occ-val-bold">{amb.fichaActual}</span>
+                      <span className="occ-val-bold">{amb.fichaActual || '—'}</span>
                     </div>
                     <div className="occupied-row">
-                      <span className="occ-label">{amb.capacidadLabel}</span>
+                      <span className="occ-label">Capacidad:</span>
                       <span className="occ-val">{amb.capacidadResumen}</span>
                     </div>
                   </div>

@@ -1,5 +1,5 @@
-import React from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useState } from 'react';
+import { useNavigate, useLocation } from 'react-router-dom';
 import {
   MapPin,
   BookOpen,
@@ -17,7 +17,14 @@ import { useAlert } from '../../context/AlertContext/AlertContext';
 import Button from '../../components/Button/Button';
 import './VerificarAmbiente.css';
 
-const AMBIENTE_ACTUAL = {
+const RECURSOS_AMBIENTE = [
+  { cantidad: 25, nombre: 'Computadores All-In-One', icon: Monitor },
+  { cantidad: 1, nombre: 'Smart TV 65"', icon: Tv },
+  { cantidad: 1, nombre: 'Sistema de A/C', icon: Wind },
+  { cantidad: 32, nombre: 'Puestos de Trabajo', icon: Users },
+];
+
+const AMBIENTE_POR_DEFECTO = {
   id: 305,
   nombre: 'Ambiente 305 - Laboratorio TIDC I',
   jornada: 'Jornada Mañana',
@@ -27,21 +34,28 @@ const AMBIENTE_ACTUAL = {
   instructor: 'Ing. Carlos Mendoza R.',
 };
 
-const RECURSOS_AMBIENTE = [
-  { cantidad: 25, nombre: 'Computadores All-In-One', icon: Monitor },
-  { cantidad: 1, nombre: 'Smart TV 65"', icon: Tv },
-  { cantidad: 1, nombre: 'Sistema de A/C', icon: Wind },
-  { cantidad: 32, nombre: 'Puestos de Trabajo', icon: Users },
-];
-
 export const VerificarAmbiente = () => {
   const navigate = useNavigate();
+  const location = useLocation();
   const { showAlert } = useAlert() || {};
+
+  const estadoDesdeNavegacion = location.state || {};
+  const [ambiente, setAmbiente] = useState({
+    id: estadoDesdeNavegacion.ambienteId || AMBIENTE_POR_DEFECTO.id,
+    nombre: estadoDesdeNavegacion.ambienteNombre || AMBIENTE_POR_DEFECTO.nombre,
+    jornada: estadoDesdeNavegacion.jornada || AMBIENTE_POR_DEFECTO.jornada,
+    ubicacion: estadoDesdeNavegacion.ubicacion || AMBIENTE_POR_DEFECTO.ubicacion,
+    programa: estadoDesdeNavegacion.programa || AMBIENTE_POR_DEFECTO.programa,
+    horario: estadoDesdeNavegacion.horario || AMBIENTE_POR_DEFECTO.horario,
+    instructor: estadoDesdeNavegacion.instructor || AMBIENTE_POR_DEFECTO.instructor,
+  });
+
+  const [datosDesdeBackend, setDatosDesdeBackend] = useState(false);
 
   const handleConfirmar = () => {
     showAlert?.({
       title: 'Jornada Confirmada',
-      message: `${AMBIENTE_ACTUAL.nombre} verificado e iniciado exitosamente.`,
+      message: `${ambiente.nombre} verificado e iniciado exitosamente.`,
       type: 'success',
     });
     navigate('/instructor/horario');
@@ -50,8 +64,8 @@ export const VerificarAmbiente = () => {
   const handleReportarNovedad = () => {
     navigate('/instructor/reportar-novedad', {
       state: {
-        ambienteId: AMBIENTE_ACTUAL.id,
-        ambienteNombre: AMBIENTE_ACTUAL.nombre,
+        ambienteId: ambiente.id,
+        ambienteNombre: ambiente.nombre,
       },
     });
   };
@@ -63,12 +77,12 @@ export const VerificarAmbiente = () => {
         <div className="verificar-card-header">
           <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
             <div className="session-pill">
-              <span className="dot-status-green" />
-              <span>Sesión en Curso</span>
-            </div>
-            <h1 className="verificar-title">{AMBIENTE_ACTUAL.nombre}</h1>
+            <span className="dot-status-green" />
+            <span>Sesión en Curso</span>
           </div>
-          <div className="jornada-badge">{AMBIENTE_ACTUAL.jornada}</div>
+          <h1 className="verificar-title">{ambiente.nombre}</h1>
+          </div>
+          <div className="jornada-badge">{ambiente.jornada}</div>
         </div>
 
         {/* Grid de Metadatos de Aula */}
@@ -77,7 +91,7 @@ export const VerificarAmbiente = () => {
             <MapPin size={18} color="#94A3B8" />
             <div>
               <div className="meta-label">Ubicación</div>
-              <div className="meta-value">{AMBIENTE_ACTUAL.ubicacion}</div>
+              <div className="meta-value">{ambiente.ubicacion}</div>
             </div>
           </div>
 
@@ -85,7 +99,7 @@ export const VerificarAmbiente = () => {
             <BookOpen size={18} color="#94A3B8" />
             <div>
               <div className="meta-label">Programa</div>
-              <div className="meta-value">{AMBIENTE_ACTUAL.programa}</div>
+              <div className="meta-value">{ambiente.programa}</div>
             </div>
           </div>
 
@@ -93,7 +107,7 @@ export const VerificarAmbiente = () => {
             <Clock size={18} color="#94A3B8" />
             <div>
               <div className="meta-label">Horario</div>
-              <div className="meta-value">{AMBIENTE_ACTUAL.horario}</div>
+              <div className="meta-value">{ambiente.horario}</div>
             </div>
           </div>
 
@@ -101,7 +115,7 @@ export const VerificarAmbiente = () => {
             <User size={18} color="#94A3B8" />
             <div>
               <div className="meta-label">Instructor</div>
-              <div className="meta-value">{AMBIENTE_ACTUAL.instructor}</div>
+              <div className="meta-value">{ambiente.instructor}</div>
             </div>
           </div>
         </div>

@@ -11,7 +11,33 @@ import {
 } from 'lucide-react';
 import { useAlert } from '../../context/AlertContext/AlertContext';
 import Button from '../../components/Button/Button';
+import instructorService from '../../services/instructorService';
 import './ReportarNovedadForm.css';
+
+const NIVEL_IMPACTO_BACKEND = {
+  bloqueante: 'alto',
+  parcial: 'medio',
+  menor: 'bajo',
+};
+
+// Ambientes conocidos del SENA CIDE Soacha (mapeo nombre -> id de backend).
+// El instructor no puede listar /api/ambientes/ (403), por lo que se usa este
+// diccionario y el ambienteId recibido por location.state (desde MiHorario /
+// VerificarAmbiente, que sí traen datos reales del backend).
+const AMBIENTES_CONOCIDOS = {
+  'Ambiente 305 - Laboratorio TIDC I': { id: 305, nombre: 'Ambiente 305 - Laboratorio TIDC I' },
+  'Ambiente 306 - Laboratorio Software': { id: 306, nombre: 'Ambiente 306 - Laboratorio Software' },
+  'Lab. Redes 204': { id: 204, nombre: 'Lab. Redes 204' },
+};
+
+const ambienteDesdeEstado = (estado) => {
+  const id = estado?.ambienteId;
+  const nombre = estado?.ambienteNombre;
+  if (id) return { id, nombre: nombre || `Ambiente ${id}` };
+  const conocido = AMBIENTES_CONOCIDOS[nombre || ''];
+  if (conocido) return conocido;
+  return { id: 305, nombre: 'Ambiente 305 - Laboratorio TIDC I' };
+};
 
 export const ReportarNovedadForm = () => {
   const navigate = useNavigate();
@@ -19,15 +45,17 @@ export const ReportarNovedadForm = () => {
   const { showAlert } = useAlert() || {};
   const fileInputRef = useRef(null);
 
-  const [ambiente, setAmbiente] = useState(
-    location.state?.ambienteNombre || 'Ambiente 305 - Laboratorio TIDC I'
-  );
+  const estadoInicial = ambienteDesdeEstado(location.state);
+
+  const [ambiente, setAmbiente] = useState(estadoInicial.nombre);
   const [categoria, setCategoria] = useState('tecnologica');
   const [placaSerial, setPlacaSerial] = useState('');
   const [elementoAfectado, setElementoAfectado] = useState('');
   const [nivelImpacto, setNivelImpacto] = useState('bloqueante');
   const [descripcion, setDescripcion] = useState('');
   const [archivos, setArchivos] = useState([]);
+  const [isSaving, setIsSaving] = useState(false);
+  const [errorMessage, setErrorMessage] = useState('');
 
   const agregarArchivos = (listaArchivos) => {
     const validos = Array.from(listaArchivos || []).filter((file) =>
@@ -52,8 +80,10 @@ export const ReportarNovedadForm = () => {
     setArchivos((prev) => prev.filter((_, index) => index !== indexToRemove));
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
+    setErrorMessage('');
+
     if (!elementoAfectado.trim() || !descripcion.trim()) {
       showAlert?.({
         title: 'Campos Incompletos',
@@ -63,12 +93,64 @@ export const ReportarNovedadForm = () => {
       return;
     }
 
-    showAlert?.({
-      title: 'Novedad Registrada',
-      message: `Reporte guardado en ${ambiente} con estado REGISTRADA.`,
-      type: 'success',
-    });
-    navigate('/instructor/horario');
+    setIsSaving(true);
+    try {
+      const ambienteInfo = AMBIENTES_CONOCIDOS[ambiente] || { id: 305, nombre: ambiente };
+
+      const payload = {
+        ambiente: ambienteInfo.id,
+        categoria,
+        placa_serial: placaSerial.trim(),
+        elemento_afectado: elementoAfectado.trim(),
+        nivel_impacto: NIVEL_IMPACTO_BACKEND[nivelImpacto] || 'medio',
+        estado: 'reportado',
+        descripcion: descripcion.trim(),
+      };
+
+      const reporte = await instructorService.crearReporteNovedad(payload);
+      const reporteId = reporte.id;
+
+      // Subir evidencias mediante FormData (multipart). El endpoint de evidencias
+      // está restringido a soporte/coordinación; si el instructor no tiene permiso
+      // (403), se informa pero el reporte queda registrado sin evidencias.
+      if (archivos.length > 0) {
+        const erroresEvidencia = [];
+        for (const file of archivos) {
+          const formData = new FormData();
+          formData.append('novedad', reporteId);
+          formData.append('archivo', file);
+          try {
+            await instructorService.subirEvidencia(formData);
+          } catch (err) {
+            erroresEvidencia.push(file.name);
+          }
+        }
+        if (erroresEvidencia.length > 0) {
+          showAlert?.({
+            title: 'Evidencias no subidas',
+            message: `No se pudieron subir ${erroresEvidencia.length} archivo(s). El reporte quedó registrado pero las evidencias serán gestionadas por Soporte Técnico.`,
+            type: 'warning',
+          });
+        }
+      }
+
+      showAlert?.({
+        title: 'Novedad Registrada',
+        message: `Reporte ${reporte.radicado || reporte.id} guardado en ${ambienteInfo.nombre} con estado REPORTADA.`,
+        type: 'success',
+      });
+      navigate('/instructor/horario');
+    } catch (err) {
+      const detalle = err?.message || 'No se pudo registrar la novedad. Verifique su conexión e intente nuevamente.';
+      setErrorMessage(detalle);
+      showAlert?.({
+        title: 'Error al registrar',
+        message: detalle,
+        type: 'error',
+      });
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   const handleCancel = () => {
@@ -94,6 +176,21 @@ export const ReportarNovedadForm = () => {
         </div>
       </div>
 
+      {errorMessage && (
+        <div style={{
+          backgroundColor: '#FEF2F2',
+          border: '1px solid #FCA5A5',
+          color: '#991B1B',
+          padding: '10px 14px',
+          borderRadius: '8px',
+          fontSize: '13px',
+          fontWeight: '500',
+          marginBottom: '16px'
+        }}>
+          {errorMessage}
+        </div>
+      )}
+
       {/* Formulario Principal */}
       <form className="report-card-container" onSubmit={handleSubmit}>
         <div className="form-two-columns">
@@ -110,13 +207,9 @@ export const ReportarNovedadForm = () => {
                 value={ambiente}
                 onChange={(e) => setAmbiente(e.target.value)}
               >
-                <option value="Ambiente 305 - Laboratorio TIDC I">
-                  Ambiente 305 - Laboratorio TIDC I
-                </option>
-                <option value="Ambiente 306 - Laboratorio Software">
-                  Ambiente 306 - Laboratorio Software
-                </option>
-                <option value="Lab. Redes 204">Lab. Redes 204</option>
+                {Object.values(AMBIENTES_CONOCIDOS).map((a) => (
+                  <option key={a.id} value={a.nombre}>{a.nombre}</option>
+                ))}
               </select>
             </div>
 
@@ -331,9 +424,9 @@ export const ReportarNovedadForm = () => {
             <span>Cancelar y Volver</span>
           </Button>
 
-          <Button variant="primary" type="submit">
+          <Button variant="primary" type="submit" disabled={isSaving}>
             <Save size={16} />
-            <span>GUARDAR Y REGISTRAR NOVEDAD</span>
+            <span>{isSaving ? 'Registrando...' : 'GUARDAR Y REGISTRAR NOVEDAD'}</span>
           </Button>
         </div>
       </form>

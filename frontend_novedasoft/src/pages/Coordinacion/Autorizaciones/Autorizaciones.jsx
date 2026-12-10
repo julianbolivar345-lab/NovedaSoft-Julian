@@ -1,81 +1,42 @@
-import React, { useState, useEffect, useRef, useMemo } from 'react';
+import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { useAlert } from '../../../context/AlertContext/AlertContext';
 import Button from '../../../components/Button/Button';
+import coordinacionService from '../../../services/coordinacionService';
 import './Autorizaciones.css';
 
-const SOLICITUDES_INICIALES = [
-  {
-    id: 1,
-    radicado: '#AUT-2026-024',
-    fecha: 'Hoy, 09:15 AM',
-    ambiente: 'Amb 305 - Lab TIDC I',
-    ficha: 'Ficha 2694115 - ADSO',
-    elemento: 'PC Lenovo M70a',
-    placa: 'SENA-89211',
-    categoria: 'reemplazo',
-    tituloSolicitud: 'Reemplazo definitivo de equipo',
-    resumenMotivo: 'Fallo fatal tarjeta madre diagnosticado por TI. Se requiere baja y reposición.',
-    diagnosticoTI:
-      'Téc. Mauricio Gómez: Cortocircuito en etapa VRM de placa base tras pruebas en banco. Reparación in situ inviable; se solicita reposición desde Almacén Central.',
-    instructorReporta: 'Ing. Carlos Mendoza R.',
-    urgencia: 'Alta • Bloqueante Formativo',
-  },
-  {
-    id: 2,
-    radicado: '#AUT-2026-022',
-    fecha: 'Ayer, 03:40 PM',
-    ambiente: 'Amb 204 - Lab Redes',
-    ficha: 'Ficha 2712490 - TPS',
-    elemento: 'Switch Cisco Catalyst 2960',
-    placa: 'SENA-99014',
-    categoria: 'ambiente',
-    tituloSolicitud: 'Reasignación de ambiente temporal',
-    resumenMotivo: 'Traslado provisional a Amb 202 por mantenimiento correctivo de rack.',
-    diagnosticoTI:
-      'Téc. Mauricio Gómez: Fuente redundante del switch principal en falla intermitente. Se recomienda trasladar la ficha 2712490 al Amb 202 (disponible) durante 48 horas.',
-    instructorReporta: 'Ing. Sandra Milena Ortiz',
-    urgencia: 'Media • Continuidad Práctica',
-  },
-  {
-    id: 3,
-    radicado: '#AUT-2026-020',
-    fecha: 'Ayer, 10:05 AM',
-    ambiente: 'Amb 301 - Lab Software',
-    ficha: 'Ficha 2694118 - ADSO',
-    elemento: 'PC HP ProDesk 400 G6',
-    placa: 'SENA-44182',
-    categoria: 'reemplazo',
-    tituloSolicitud: 'Sustitución de unidad de almacenamiento',
-    resumenMotivo: 'Actualización a SSD para continuidad de pruebas de bases de datos.',
-    diagnosticoTI:
-      'Téc. Mauricio Gómez: Disco mecánico con sectores reasignados al 94% (SMART Warning). Se requiere autorización de entrega de unidad SSD NVMe 512GB.',
-    instructorReporta: 'Ing. Julián Bolívar',
-    urgencia: 'Media • Puesto 12',
-  },
-  {
-    id: 4,
-    radicado: '#AUT-2026-018',
-    fecha: '22/11/2026, 04:30 PM',
-    ambiente: 'Amb 302 - Multimedia',
-    ficha: 'Ficha 2618902 - DGM',
-    elemento: 'Video Beam Epson PowerLite',
-    placa: 'SENA-55219',
-    categoria: 'ambiente',
-    tituloSolicitud: 'Cambio de aula formativa',
-    resumenMotivo: 'Falla crítica en lámpara del sistema de proyección y calibración.',
-    diagnosticoTI:
-      'Téc. Mauricio Gómez: Lámpara agotada (4.820 horas de uso). Mientras Almacén despacha repuesto, se sugiere reubicar sesión teórica en Amb 301.',
-    instructorReporta: 'Dis. Laura Gómez',
-    urgencia: 'Baja • Soporte Visual',
-  },
-];
-
 const ITEMS_POR_PAGINA = 5;
+
+// Mapea el estado de autorización del backend a la categoría/etiqueta de la UI.
+const ESTADO_BACKEND_A_CATEGORIA = {
+  pendiente: 'pendiente',
+  aprobada: 'aprobada',
+  rechazada: 'rechazada',
+};
+
+const NIVEL_URGENCIA = {
+  alto: 'Alta • Bloqueante Formativo',
+  critico: 'Crítica • Bloqueante Formativo',
+  medio: 'Media • Continuidad Práctica',
+  bajo: 'Baja • Soporte Visual',
+};
+
+const CATEGORIA_TITULO = {
+  reemplazo: 'Reemplazo de Equipo',
+  ambiente: 'Cambio de Ambiente',
+  mantenimiento: 'Mantenimiento Preventivo',
+  otros: 'Solicitud General',
+};
 
 export const Autorizaciones = () => {
   const { showAlert } = useAlert() || {};
 
-  const [solicitudes, setSolicitudes] = useState(SOLICITUDES_INICIALES);
+  const [autorizaciones, setAutorizaciones] = useState([]);
+  const [reportesMap, setReportesMap] = useState({});
+  const [ambientesMap, setAmbientesMap] = useState({});
+  const [usuariosMap, setUsuariosMap] = useState({});
+  const [isLoading, setIsLoading] = useState(true);
+  const [errorMessage, setErrorMessage] = useState('');
+
   const [busqueda, setBusqueda] = useState('');
   const [filtroCategoria, setFiltroCategoria] = useState('todas');
   const [paginaActual, setPaginaActual] = useState(1);
@@ -85,8 +46,52 @@ export const Autorizaciones = () => {
   const [decision, setDecision] = useState('aprobar');
   const [ambienteDestino, setAmbienteDestino] = useState('Amb 202 - Telecomunicaciones');
   const [observacion, setObservacion] = useState('');
+  const [isDeciding, setIsDeciding] = useState(false);
 
   const searchInputRef = useRef(null);
+
+  // Cargar datos del backend
+  const cargarDatos = useCallback(async () => {
+    setIsLoading(true);
+    setErrorMessage('');
+    try {
+      // Autorizaciones pendientes (coordinación puede ver todas)
+      const authData = await coordinacionService.getAutorizaciones({ estado: 'pendiente' });
+      const authList = Array.isArray(authData) ? authData : authData.results || [];
+
+      // Reportes de novedad para enriquecer cada autorización
+      const reportesRaw = await api.get('/reportes-novedad/');
+      const reportesList = Array.isArray(reportesRaw) ? reportesRaw : reportesRaw.results || [];
+      const reportesMap = {};
+      reportesList.forEach((r) => { reportesMap[r.id] = r; });
+
+      // Ambientes para mostrar nombre legible
+      const ambRaw = await api.get('/ambientes/');
+      const ambientesList = Array.isArray(ambRaw) ? ambRaw : ambRaw.results || [];
+      const ambientesMap = {};
+      ambientesList.forEach((a) => { ambientesMap[a.id] = a; });
+
+      // Usuarios (instructores/aprobadores)
+      const userRaw = await api.get('/usuarios/');
+      const usuariosList = Array.isArray(userRaw) ? userRaw : userRaw.results || [];
+      const usuariosMap = {};
+      usuariosList.forEach((u) => { usuariosMap[u.id] = u; });
+
+      setReportesMap(reportesMap);
+      setAmbientesMap(ambientesMap);
+      setUsuariosMap(usuariosMap);
+      setAutorizaciones(authList);
+    } catch (err) {
+      setErrorMessage(err?.message || 'No se pudo cargar la bandeja de autorizaciones.');
+      setAutorizaciones([]);
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    cargarDatos();
+  }, [cargarDatos]);
 
   useEffect(() => {
     const handleKeyDown = (e) => {
@@ -101,6 +106,36 @@ export const Autorizaciones = () => {
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [solicitudActiva]);
+
+  // Construir solicitudes enriquecidas a partir de autorizaciones + reportes
+  const solicitudes = useMemo(() => {
+    return autorizaciones.map((auth) => {
+      const reporte = reportesMap[auth.novedad] || {};
+      const ambiente = ambientesMap[reporte.ambiente] || {};
+      const instructor = usuariosMap[reporte.instructor] || {};
+      const codigoAmbiente = ambiente.codigo || `Amb ${reporte.ambiente}`;
+      const nombreAmbiente = ambiente.nombre || '';
+      return {
+        id: auth.id,
+        radicado: reporte.radicado || `NOV-${reporte.id}`,
+        fecha: reporte.fecha_reporte ? new Date(reporte.fecha_reporte).toLocaleString('es-CO', {
+          day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit',
+        }) : '—',
+        ambiente: `${codigoAmbiente} - ${nombreAmbiente}`.replace(/ - $/, '') || '—',
+        ficha: reporte.ficha || '—',
+        elemento: reporte.elemento_afectado || '—',
+        placa: reporte.placa_serial || '—',
+        categoria: reporte.categoria || 'otros',
+        tituloSolicitud: CATEGORIA_TITULO[reporte.categoria] || 'Solicitud',
+        resumenMotivo: reporte.descripcion || '—',
+        diagnosticoTI: reporte.resolucion_texto || 'Sin diagnóstico técnico registrado.',
+        instructorReporta: instructor.email || instructor.username || '—',
+        urgencia: NIVEL_URGENCIA[reporte.nivel_impacto] || 'Media • Continuidad Práctica',
+        estadoAuth: auth.estado,
+        novedadId: reporte.id,
+      };
+    });
+  }, [autorizaciones, reportesMap, ambientesMap, usuariosMap]);
 
   const contadores = useMemo(
     () => ({
@@ -140,29 +175,76 @@ export const Autorizaciones = () => {
     setSolicitudActiva(solicitud);
     setDecision(solicitud.categoria === 'ambiente' ? 'reasignar' : 'aprobar');
     setObservacion('');
+    setAmbienteDestino('Amb 202 - Telecomunicaciones');
   };
 
-  const handleConfirmarDecision = (e) => {
+  const handleConfirmarDecision = async (e) => {
     e.preventDefault();
     if (!solicitudActiva) return;
 
-    const accionTexto =
-      decision === 'aprobar'
-        ? 'Reemplazo aprobado y notificado a Almacén'
-        : decision === 'reasignar'
-        ? `Ambiente reasignado a ${ambienteDestino}`
-        : 'Solicitud rechazada con observaciones';
+    setIsDeciding(true);
+    try {
+      const estadoBackend =
+        decision === 'rechazar' ? 'rechazada' : 'aprobada';
 
-    setSolicitudes((prev) => prev.filter((s) => s.id !== solicitudActiva.id));
+      await coordinacionService.actualizarAutorizacion(solicitudActiva.id, {
+        estado: estadoBackend,
+        comentario: observacion.trim() || `Decisión de coordinación: ${decision}.`,
+      });
 
-    showAlert?.({
-      title: 'Decisión Registrada',
-      message: `${solicitudActiva.radicado}: ${accionTexto}.`,
-      type: decision === 'rechazar' ? 'warning' : 'success',
-    });
+      const accionTexto =
+        decision === 'aprobar'
+          ? 'Reemplazo aprobado y notificado a Almacén'
+          : decision === 'reasignar'
+          ? `Ambiente reasignado a ${ambienteDestino}`
+          : 'Solicitud rechazada con observaciones';
 
-    setSolicitudActiva(null);
+      setAutorizaciones((prev) =>
+        prev.filter((a) => a.id !== solicitudActiva.id)
+      );
+
+      showAlert?.({
+        title: 'Decisión Registrada',
+        message: `${solicitudActiva.radicado}: ${accionTexto}.`,
+        type: decision === 'rechazar' ? 'warning' : 'success',
+      });
+
+      setSolicitudActiva(null);
+      setDecision('aprobar');
+      setObservacion('');
+    } catch (err) {
+      showAlert?.({
+        title: 'Error al decidir',
+        message: err?.message || 'No se pudo registrar la decisión. Intente nuevamente.',
+        type: 'error',
+      });
+    } finally {
+      setIsDeciding(false);
+    }
   };
+
+  if (isLoading && autorizaciones.length === 0) {
+    return (
+      <div className="coord-content" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: '60vh', color: '#64748B' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '14px' }}>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{ animation: 'spin 1s linear infinite' }}>
+            <path strokeLinecap="round" strokeLinejoin="round" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+          <span>Cargando bandeja de autorizaciones...</span>
+        </div>
+      </div>
+    );
+  }
+
+  if (errorMessage && autorizaciones.length === 0) {
+    return (
+      <div className="coord-content" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: '60vh', textAlign: 'center', padding: '24px' }}>
+        <div style={{ fontSize: '48px', marginBottom: '16px' }}>⚠️</div>
+        <h2 style={{ color: '#0F172A', marginBottom: '8px' }}>No se pudo cargar la bandeja</h2>
+        <p style={{ color: '#64748B', maxWidth: '400px', margin: '0 auto 16px' }}>{errorMessage}</p>
+      </div>
+    );
+  }
 
   return (
     <div className="coord-content">
@@ -417,6 +499,7 @@ export const Autorizaciones = () => {
                     value="aprobar"
                     checked={decision === 'aprobar'}
                     onChange={(e) => setDecision(e.target.value)}
+                    disabled={isDeciding}
                   />
                   <div>
                     <strong>Aprobar Reemplazo de Equipo</strong>
@@ -431,6 +514,7 @@ export const Autorizaciones = () => {
                     value="reasignar"
                     checked={decision === 'reasignar'}
                     onChange={(e) => setDecision(e.target.value)}
+                    disabled={isDeciding}
                   />
                   <div>
                     <strong>Reasignar Ambiente Temporal</strong>
@@ -445,6 +529,7 @@ export const Autorizaciones = () => {
                     value="rechazar"
                     checked={decision === 'rechazar'}
                     onChange={(e) => setDecision(e.target.value)}
+                    disabled={isDeciding}
                   />
                   <div>
                     <strong>Rechazar / Devolver Solicitud</strong>
@@ -460,6 +545,7 @@ export const Autorizaciones = () => {
                     className="drawer-select"
                     value={ambienteDestino}
                     onChange={(e) => setAmbienteDestino(e.target.value)}
+                    disabled={isDeciding}
                   >
                     <option value="Amb 202 - Telecomunicaciones">
                       Amb 202 - Telecomunicaciones (Disponible)
@@ -485,15 +571,16 @@ export const Autorizaciones = () => {
                   value={observacion}
                   onChange={(e) => setObservacion(e.target.value)}
                   required
+                  disabled={isDeciding}
                 />
               </div>
 
               <div className="drawer-footer">
-                <Button variant="secondary" onClick={() => setSolicitudActiva(null)}>
+                <Button variant="secondary" onClick={() => setSolicitudActiva(null)} disabled={isDeciding}>
                   Cancelar
                 </Button>
-                <Button variant="primary" type="submit">
-                  Confirmar Decisión
+                <Button variant="primary" type="submit" disabled={isDeciding || !observacion.trim()}>
+                  {isDeciding ? 'Procesando...' : 'Confirmar Decisión'}
                 </Button>
               </div>
             </form>

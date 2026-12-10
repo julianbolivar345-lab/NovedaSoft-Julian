@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useCallback, useEffect, useMemo } from 'react';
 import {
   Clock,
   Download,
@@ -21,149 +21,114 @@ import {
   PaginationControls,
   EmptyState,
 } from '../../../components/common';
+import coordinacionService from '../../../services/coordinacionService';
+import { api } from '../../../services/api';
 import './HistorialDecisiones.css';
-
-const DECISIONES_MOCK = [
-  {
-    id: 'AUT-2026-016',
-    fecha: 'Hoy, 11:20 AM',
-    ambiente: 'Amb 305 - Lab TIDC I',
-    ficha: 'Ficha 2694115 - ADSO',
-    elemento: 'PC Lenovo ThinkCentre',
-    placa: 'SENA-89204',
-    decision: 'Aprobación de reemplazo técnico por baja definitiva',
-    subdetalle: 'Respaldado por Acta Tec. #441',
-    estado: 'APROBADA',
-    categoria: 'aprobadas',
-  },
-  {
-    id: 'AUT-2026-012',
-    fecha: 'Ayer, 05:00 PM',
-    ambiente: 'Amb 204 - Lab Redes',
-    ficha: 'Ficha 2712490 - TPS',
-    elemento: 'Switch Cisco 2960',
-    placa: 'SENA-99014',
-    decision: 'Reasignación de ambiente a Amb 202 autorizada',
-    subdetalle: 'Nuevo responsable: Ing. Carlos Ruiz',
-    estado: 'REASIGNADO',
-    categoria: 'reasignaciones',
-  },
-  {
-    id: 'AUT-2026-009',
-    fecha: '21/11/2026, 10:15 AM',
-    ambiente: 'Amb 301 - Lab Software',
-    ficha: 'Ficha 2694118 - ADSO',
-    elemento: 'PC HP ProDesk 400 G6',
-    placa: 'SENA-44180',
-    decision: 'Autorización de sustitución de disco SSD',
-    subdetalle: 'SSD 512GB NVMe M.2 provisto',
-    estado: 'APROBADA',
-    categoria: 'aprobadas',
-  },
-  {
-    id: 'AUT-2026-005',
-    fecha: '18/11/2026, 02:45 PM',
-    ambiente: 'Amb 302 - Multimedia',
-    ficha: 'Ficha 2618902 - DGM',
-    elemento: 'Video Beam Epson',
-    placa: 'SENA-66108',
-    decision: 'Traslado temporal a Sala de Conferencias Aprobado',
-    subdetalle: 'Retorno programado: 25/11/2026',
-    estado: 'APROBADA',
-    categoria: 'aprobadas',
-  },
-  {
-    id: 'AUT-2026-002',
-    fecha: '15/11/2026, 09:30 AM',
-    ambiente: 'Amb 103 - Auditorio Central',
-    ficha: 'Ficha 2554109',
-    elemento: 'Punto de Acceso Aruba',
-    placa: 'SENA-55201',
-    decision: 'Solicitud desestimada por soporte in situ resuelto',
-    subdetalle: 'Reconfiguración de PoE suficiente',
-    estado: 'RECHAZADA',
-    categoria: 'rechazadas',
-  },
-  {
-    id: 'AUT-2026-001',
-    fecha: '12/11/2026, 04:10 PM',
-    ambiente: 'Amb 306 - Lab Base de Datos',
-    ficha: 'Ficha 2694115 - ADSO',
-    elemento: 'Servidor Dell PowerEdge',
-    placa: 'SENA-77310',
-    decision: 'Ampliación de memoria RAM a 64GB aprobada',
-    subdetalle: 'Respaldado por Acta Tec. #428',
-    estado: 'APROBADA',
-    categoria: 'aprobadas',
-  },
-  {
-    id: 'AUT-2025-198',
-    fecha: '10/11/2026, 08:45 AM',
-    ambiente: 'Amb 201 - Electrónica',
-    ficha: 'Ficha 2685910 - Automatización',
-    elemento: 'Osciloscopio Tektronix',
-    placa: 'SENA-31092',
-    decision: 'Reasignación temporal a Amb 202 por calibración',
-    subdetalle: 'Nuevo responsable: Ing. Roberto Díaz',
-    estado: 'REASIGNADO',
-    categoria: 'reasignaciones',
-  },
-  {
-    id: 'AUT-2025-194',
-    fecha: '07/11/2026, 03:20 PM',
-    ambiente: 'Amb 305 - Lab TIDC I',
-    ficha: 'Ficha 2694118 - ADSO',
-    elemento: 'Monitor Dell 24"',
-    placa: 'SENA-89240',
-    decision: 'Reposición por daño en fuente interna',
-    subdetalle: 'Respaldado por Acta Tec. #419',
-    estado: 'APROBADA',
-    categoria: 'aprobadas',
-  },
-  {
-    id: 'AUT-2025-189',
-    fecha: '04/11/2026, 11:00 AM',
-    ambiente: 'Amb 302 - Multimedia',
-    ficha: 'Ficha 2618902 - DGM',
-    elemento: 'Tableta Wacom Intuos Pro',
-    placa: 'SENA-66155',
-    decision: 'Reasignación de puesto de trabajo autorizada',
-    subdetalle: 'Nuevo responsable: Dis. Laura Gómez',
-    estado: 'REASIGNADO',
-    categoria: 'reasignaciones',
-  },
-  {
-    id: 'AUT-2025-185',
-    fecha: '01/11/2026, 09:15 AM',
-    ambiente: 'Amb 202 - Telecomunicaciones',
-    ficha: 'Ficha 2712490 - TPS',
-    elemento: 'Fusionadora de Fibra Óptica',
-    placa: 'SENA-99102',
-    decision: 'Autorización de mantenimiento preventivo externo',
-    subdetalle: 'Orden de servicio #OS-904',
-    estado: 'APROBADA',
-    categoria: 'aprobadas',
-  },
-  {
-    id: 'AUT-2025-180',
-    fecha: '28/10/2026, 01:50 PM',
-    ambiente: 'Amb 301 - Lab Software',
-    ficha: 'Ficha 2694115 - ADSO',
-    elemento: 'Smartboard 75"',
-    placa: 'SENA-44210',
-    decision: 'Cambio de módulo táctil infrarrojo aprobado',
-    subdetalle: 'Garantía vigente con proveedor',
-    estado: 'APROBADA',
-    categoria: 'aprobadas',
-  },
-];
 
 const ITEMS_POR_PAGINA = 4;
 
+const ESTADO_BACKEND_A_UI = {
+  resuelto: 'APROBADA',
+  cerrado: 'APROBADA',
+  en_proceso: 'REASIGNADO',
+  reportado: 'REGISTRADA',
+};
+
+const CATEGORIA_BACKEND_A_UI = {
+  resuelto: 'aprobadas',
+  cerrado: 'aprobadas',
+  en_proceso: 'reasignaciones',
+  reportado: 'aprobadas',
+};
+
+const fechaLegible = (iso) => {
+  if (!iso) return '—';
+  try {
+    return new Date(iso).toLocaleString('es-CO', {
+      day: '2-digit', month: '2-digit', year: 'numeric',
+      hour: '2-digit', minute: '2-digit',
+    });
+  } catch {
+    return iso;
+  }
+};
+
 export function HistorialDecisiones() {
   const { showAlert } = useAlert() || {};
+  const [decisiones, setDecisiones] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [errorMessage, setErrorMessage] = useState('');
   const [actaSeleccionada, setActaSeleccionada] = useState(null);
   const searchInputRef = useRef(null);
+
+  const cargarDecisiones = useCallback(async () => {
+    setIsLoading(true);
+    setErrorMessage('');
+    try {
+      const [histData, repData, ambData, userData] = await Promise.all([
+        coordinacionService.getHistorialNovedad(),
+        coordinacionService.getReporteNovedad ? null : null,
+        coordinacionService.getAmbientes(),
+        api.get('/usuarios/'),
+      ]);
+
+      // Cargar reportes directamente con api (para obtener ambiente, elemento, placa)
+      const reportesRaw = await api.get('/reportes-novedad/');
+      const reportesList = Array.isArray(reportesRaw) ? reportesRaw : reportesRaw.results || [];
+      const reportesMap = {};
+      reportesList.forEach((r) => { reportesMap[r.id] = r; });
+
+      const ambientesRaw = await api.get('/ambientes/');
+      const ambientesList = Array.isArray(ambientesRaw) ? ambientesRaw : ambientesRaw.results || [];
+      const ambientesMap = {};
+      ambientesList.forEach((a) => { ambientesMap[a.id] = a; });
+
+      const usuariosRaw = await api.get('/usuarios/');
+      const usuariosList = Array.isArray(usuariosRaw) ? usuariosRaw : usuariosRaw.results || [];
+      const usuariosMap = {};
+      usuariosList.forEach((u) => { usuariosMap[u.id] = u; });
+
+      const historialList = Array.isArray(histData) ? histData : histData.results || [];
+
+      const mapeadas = historialList.map((h) => {
+        const reporte = reportesMap[h.novedad] || {};
+        const ambiente = ambientesMap[reporte.ambiente] || {};
+        const usuario = usuariosMap[h.usuario] || {};
+        const estadoUI = ESTADO_BACKEND_A_UI[h.estado_nuevo] || 'REGISTRADA';
+        const categoriaUI = CATEGORIA_BACKEND_A_UI[h.estado_nuevo] || 'aprobadas';
+
+        return {
+          id: reporte.radicado || `NOV-${reporte.id}`,
+          fecha: fechaLegible(h.fecha_cambio),
+          ambiente: `${ambiente.codigo || 'Amb'} - ${ambiente.nombre || ''}`.replace(/ - $/, '') || '—',
+          ficha: reporte.ficha || '—',
+          elemento: reporte.elemento_afectado || '—',
+          placa: reporte.placa_serial || '—',
+          decision: h.comentario || `Cambio de estado a ${estadoUI}`,
+          subdetalle: usuario.email || usuario.username || 'Sistema',
+          estado: estadoUI,
+          categoria: categoriaUI,
+          novedadId: reporte.id,
+        };
+      });
+
+      setDecisiones(mapeadas);
+    } catch (err) {
+      setErrorMessage(err?.message || 'No se pudo cargar el historial de decisiones.');
+      setDecisiones([]);
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    cargarDecisiones();
+  }, [cargarDecisiones]);
+
+  useKeyboardShortcuts({
+    onFocusSearch: () => searchInputRef.current?.focus(),
+    onClose: () => setActaSeleccionada(null),
+  });
 
   const {
     busqueda,
@@ -174,7 +139,7 @@ export function HistorialDecisiones() {
     datosFiltrados,
     limpiarFiltros,
   } = useFilterAndSearch({
-    data: DECISIONES_MOCK,
+    data: decisiones,
     searchFields: ['id', 'placa', 'elemento', 'ambiente', 'decision', 'subdetalle'],
     filterKey: 'categoria',
     filterValue: 'todas',
@@ -191,11 +156,6 @@ export function HistorialDecisiones() {
     data: datosFiltrados,
     itemsPerPage: ITEMS_POR_PAGINA,
     resetDeps: [filtroActivo, busqueda],
-  });
-
-  useKeyboardShortcuts({
-    onFocusSearch: () => searchInputRef.current?.focus(),
-    onClose: () => setActaSeleccionada(null),
   });
 
   const handleExportarPDF = () => {
@@ -238,6 +198,7 @@ export function HistorialDecisiones() {
           .aprobada { background: #dcfce7; color: #166534; }
           .reasignado { background: #e0f2fe; color: #075985; }
           .rechazada { background: #fee2e2; color: #991b1b; }
+          .registrada { background: #fef3c7; color: #92400e; }
           .footer { margin-top: 28px; font-size: 11px; color: #64748b; display: flex; justify-content: space-between; }
           @media print { @page { margin: 12mm; } }
         </style>
@@ -266,7 +227,7 @@ export function HistorialDecisiones() {
           <tbody>${filasHTML}</tbody>
         </table>
         <div class="footer">
-          <span>Emitido por: Coord. María Bustamante (Coordinación Académica)</span>
+          <span>Emitido por: Coordinación Académica (SENA CIDE Soacha)</span>
           <span>Documento generado desde NovedadSoft</span>
         </div>
         <script>window.onload = function() { window.print(); };</script>
@@ -356,8 +317,8 @@ export function HistorialDecisiones() {
           <p><strong>Soporte Técnico:</strong> ${acta.subdetalle}</p>
         </div>
         <div class="firma">
-          <strong>Coord. María Bustamante</strong><br/>
-          Coordinación Académica — SENA CIDE Soacha
+          <strong>Coordinación Académica</strong><br/>
+          SENA CIDE Soacha
         </div>
         <script>window.onload = function() { window.print(); };</script>
       </body>
@@ -384,6 +345,7 @@ export function HistorialDecisiones() {
       APROBADA: 'success',
       REASIGNADO: 'info',
       RECHAZADA: 'danger',
+      REGISTRADA: 'default',
     };
     return (
       <StatusBadge
@@ -393,6 +355,29 @@ export function HistorialDecisiones() {
       />
     );
   };
+
+  if (isLoading && decisiones.length === 0) {
+    return (
+      <div className="nsw-container" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: '60vh', color: '#64748B' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '14px' }}>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{ animation: 'spin 1s linear infinite' }}>
+            <path strokeLinecap="round" strokeLinejoin="round" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+          <span>Cargando historial de decisiones...</span>
+        </div>
+      </div>
+    );
+  }
+
+  if (errorMessage && decisiones.length === 0) {
+    return (
+      <div className="nsw-container" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: '60vh', textAlign: 'center', padding: '24px' }}>
+        <div style={{ fontSize: '48px', marginBottom: '16px' }}>⚠️</div>
+        <h2 style={{ color: '#0F172A', marginBottom: '8px' }}>No se pudo cargar el historial</h2>
+        <p style={{ color: '#64748B', maxWidth: '400px', margin: '0 auto 16px' }}>{errorMessage}</p>
+      </div>
+    );
+  }
 
   return (
     <div className="nsw-container">
@@ -605,7 +590,7 @@ export function HistorialDecisiones() {
                 <strong>Soporte:</strong> {actaSeleccionada.subdetalle}
               </p>
               <p>
-                <strong>Emitido por:</strong> Coord. María Bustamante (Coordinación Académica)
+                <strong>Emitido por:</strong> Coordinación Académica (SENA CIDE Soacha)
               </p>
             </div>
 

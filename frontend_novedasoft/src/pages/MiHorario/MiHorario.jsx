@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Calendar,
@@ -13,91 +13,28 @@ import {
 } from 'lucide-react';
 import { useAlert } from '../../context/AlertContext/AlertContext';
 import Button from '../../components/Button/Button';
+import instructorService from '../../services/instructorService';
 import './MiHorario.css';
 
-const MALLA_SEMANAL = [
-  {
-    dia: 'LUN 19 Oct',
-    horasDia: '8h',
-    isToday: false,
-    sesiones: [
-      {
-        title: 'Diseño de Arquitecturas de Software',
-        fullTitle: 'Diseño de Arquitecturas de Software y Cloud',
-        ficha: '289012 - ADSO',
-        ambiente: 'Ambiente 305',
-        torre: 'Torre A • Piso 3',
-        horario: '06:00 AM - 12:00 PM',
-        estado: 'Completado',
-      },
-    ],
-  },
-  {
-    dia: 'MAR 20 Oct',
-    horasDia: '8h',
-    isToday: false,
-    sesiones: [
-      {
-        title: 'Implantación y Pruebas Continuas (CI/CD)',
-        fullTitle: 'Implantación y Pruebas Continuas (CI/CD)',
-        ficha: '289012 - ADSO',
-        ambiente: 'Ambiente 305',
-        torre: 'Torre A • Piso 3',
-        horario: '06:00 AM - 12:00 PM',
-        estado: 'Completado',
-      },
-    ],
-  },
-  {
-    dia: 'MIÉ 21 Oct',
-    horasDia: '10h',
-    isToday: true,
-    sesiones: [
-      {
-        title: 'Desarrollo de Servicios Web y REST APIs',
-        fullTitle: 'Desarrollo de Servicios Web y Microservicios REST',
-        ficha: '289012 - ADSO',
-        horario: '08:00 AM - 12:00 PM',
-        ambiente: 'Ambiente 305',
-        torre: 'Torre A • Piso 3 (CIDE)',
-        asistieron: '30 / 32 Aprendices',
-        estado: 'En Curso',
-      },
-    ],
-  },
-  {
-    dia: 'JUE 22 Oct',
-    horasDia: '8h',
-    isToday: false,
-    sesiones: [
-      {
-        title: 'Taller de Bases de Datos NoSQL y SQL',
-        fullTitle: 'Taller de Bases de Datos NoSQL y SQL',
-        ficha: '289012 - ADSO',
-        horario: '06:00 AM - 12:00 PM',
-        ambiente: 'Ambiente 305',
-        torre: 'Torre A • Piso 3',
-        estado: 'Programado',
-      },
-    ],
-  },
-  {
-    dia: 'VIE 23 Oct',
-    horasDia: '6h',
-    isToday: false,
-    sesiones: [
-      {
-        title: 'Infraestructura de Redes y Cableado',
-        fullTitle: 'Infraestructura de Redes y Cableado',
-        ficha: '290145 - Redes',
-        horario: '06:00 AM - 12:00 PM',
-        ambiente: 'Lab. Redes 204',
-        torre: 'Torre B',
-        estado: 'Programado',
-      },
-    ],
-  },
-];
+const DIA_SEMANA_NOMBRE = {
+  1: 'LUN',
+  2: 'MAR',
+  3: 'MIÉ',
+  4: 'JUE',
+  5: 'VIE',
+  6: 'SÁB',
+  7: 'DOM',
+};
+
+const DIA_SEMANA_JS = {
+  0: 7, // Domingo -> 7
+  1: 1, // Lunes -> 1
+  2: 2,
+  3: 3,
+  4: 4,
+  5: 5,
+  6: 6,
+};
 
 const BADGE_ESTADO = {
   'En Curso': { label: 'En Curso', bg: '#D1FAE5', color: '#065F46', rounded: true },
@@ -105,10 +42,26 @@ const BADGE_ESTADO = {
   Programado: { label: 'Programado', bg: '#F0F9FF', color: '#0369A1', rounded: false },
 };
 
+const estadoSesion = (horaInicio, horaFin) => {
+  const ahora = new Date();
+  const [hi, mi] = horaInicio.split(':').map(Number);
+  const [hf, mf] = horaFin.split(':').map(Number);
+  const inicio = new Date(ahora); inicio.setHours(hi, mi, 0, 0);
+  const fin = new Date(ahora); fin.setHours(hf, mf, 0, 0);
+  if (ahora >= inicio && ahora <= fin) return 'En Curso';
+  if (ahora > fin) return 'Completado';
+  return 'Programado';
+};
+
 export const MiHorario = () => {
   const navigate = useNavigate();
   const { showAlert } = useAlert() || {};
   const fileInputRef = useRef(null);
+
+  const [mallas, setMallas] = useState([]);
+  const [ambientesMap, setAmbientesMap] = useState({});
+  const [isLoading, setIsLoading] = useState(true);
+  const [errorMessage, setErrorMessage] = useState('');
 
   const [selectedSession, setSelectedSession] = useState(null);
   const [isUploadModalOpen, setIsUploadModalOpen] = useState(false);
@@ -117,7 +70,89 @@ export const MiHorario = () => {
   const [uploadedScheduleInfo, setUploadedScheduleInfo] = useState(null);
   const [isDragging, setIsDragging] = useState(false);
 
+  useEffect(() => {
+    const cargarHorario = async () => {
+      setIsLoading(true);
+      setErrorMessage('');
+      try {
+        const [mallasData, ambientesData] = await Promise.allSettled([
+          instructorService.getMallasHorarias(),
+          instructorService.getAmbientes(),
+        ]);
+
+        let listaMallas = [];
+        if (mallasData.status === 'fulfilled') {
+          const data = mallasData.value;
+          listaMallas = Array.isArray(data) ? data : data.results || [];
+        }
+
+        let ambientes = {};
+        if (ambientesData.status === 'fulfilled') {
+          const data = ambientesData.value;
+          const arr = Array.isArray(data) ? data : data.results || [];
+          ambientes = arr.reduce((acc, a) => {
+            acc[a.id] = a;
+            return acc;
+          }, {});
+        }
+
+        setAmbientesMap(ambientes);
+        setMallas(listaMallas);
+      } catch (err) {
+        setErrorMessage(err?.message || 'No se pudo cargar la malla horaria.');
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    cargarHorario();
+  }, []);
+
   const closeDrawer = () => setSelectedSession(null);
+
+  // Construir columnas semanales a partir de las mallas del backend
+  const columnasSemanales = React.useMemo(() => {
+    const hoyJS = new Date().getDay();
+    const hoyBackend = DIA_SEMANA_JS[hoyJS];
+
+    const porDia = {};
+    mallas.forEach((m) => {
+      const dia = m.dia_semana;
+      if (!porDia[dia]) porDia[dia] = [];
+      const ambiente = ambientesMap[m.ambiente] || {};
+      const nombreAmbiente = ambiente.nombre || `Ambiente ${m.ambiente}`;
+      const bloque = ambiente.bloque ? `Torre ${ambiente.bloque}` : '';
+      const piso = ambiente.piso ? `Piso ${ambiente.piso}` : '';
+      const torre = [bloque, piso].filter(Boolean).join(' • ');
+      porDia[dia].push({
+        id: m.id,
+        title: m.competencia || m.programa || 'Sesión formativa',
+        fullTitle: m.competencia || m.programa || 'Sesión formativa',
+        ficha: m.ficha || '—',
+        ambiente: nombreAmbiente,
+        torre: torre || '—',
+        horario: `${m.hora_inicio} - ${m.hora_fin}`,
+        estado: estadoSesion(m.hora_inicio, m.hora_fin),
+        aprendices_convocados: m.aprendices_convocados,
+      });
+    });
+
+    const columnas = [];
+    for (let d = 1; d <= 5; d++) {
+      const sesiones = (porDia[d] || []).sort((a, b) => a.horario.localeCompare(b.horario));
+      columnas.push({
+        dia: `${DIA_SEMANA_NOMBRE[d]} ${d > 9 ? d : '0' + d} Oct`,
+        horasDia: `${sesiones.reduce((acc, s) => {
+          const [hi] = s.horario.split(' - ')[0].split(':').map(Number);
+          const [hf] = s.horario.split(' - ')[1].split(':').map(Number);
+          return acc + Math.max(0, hf - hi);
+        }, 0)}h`,
+        isToday: d === hoyBackend,
+        sesiones,
+      });
+    }
+    return columnas;
+  }, [mallas, ambientesMap]);
 
   const irConSesion = (ruta, extra = {}) => {
     if (!selectedSession) return;
@@ -145,7 +180,7 @@ export const MiHorario = () => {
       return;
     }
 
-    const columnasHTML = MALLA_SEMANAL.map(
+    const columnasHTML = columnasSemanales.map(
       (col) => `
       <div class="day-col">
         <div class="day-head ${col.isToday ? 'today' : ''}">
@@ -219,7 +254,7 @@ export const MiHorario = () => {
     setSelectedFile(file);
   };
 
-  const handleConfirmUpload = (e) => {
+  const handleConfirmUpload = async (e) => {
     e.preventDefault();
     if (!selectedFile) {
       showAlert?.({
@@ -230,6 +265,8 @@ export const MiHorario = () => {
       return;
     }
 
+    setIsUploadModalOpen(false);
+    setSelectedFile(null);
     setUploadedScheduleInfo({
       fileName: selectedFile.name,
       trimestre: trimestreUpload,
@@ -241,14 +278,51 @@ export const MiHorario = () => {
         minute: '2-digit',
       }),
     });
-    setIsUploadModalOpen(false);
-    setSelectedFile(null);
     showAlert?.({
       title: 'Horario Sincronizado',
       message: `El archivo "${selectedFile.name}" fue cargado para ${trimestreUpload}.`,
       type: 'success',
     });
   };
+
+  // Estado de permiso: 403 significa que el instructor no puede ver mallas/ambientes
+  const sinPermiso = errorMessage && (errorMessage.includes('403') || errorMessage.includes('permiso'));
+
+  if (isLoading) {
+    return (
+      <div className="horario-body-container" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: '60vh', color: '#64748B' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '14px' }}>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{ animation: 'spin 1s linear infinite' }}>
+            <path strokeLinecap="round" strokeLinejoin="round" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+          <span>Cargando malla horaria...</span>
+        </div>
+      </div>
+    );
+  }
+
+  if (errorMessage && mallas.length === 0 && Object.keys(ambientesMap).length === 0) {
+    return (
+      <div className="horario-body-container" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: '60vh', textAlign: 'center', padding: '24px' }}>
+        <div style={{ fontSize: '48px', marginBottom: '16px' }}>⚠️</div>
+        <h2 style={{ color: '#0F172A', marginBottom: '8px' }}>No se pudo cargar la malla horaria</h2>
+        <p style={{ color: '#64748B', maxWidth: '400px', margin: '0 auto 16px' }}>
+          {sinPermiso
+            ? 'Tu rol no tiene permiso para consultar las mallas horarias ni los ambientes. Esta funcionalidad está disponible para Coordinación y Soporte Técnico.'
+            : errorMessage}
+        </p>
+        <Button variant="primary" onClick={() => navigate('/instructor/reportar-novedad')} style={{ marginTop: '8px' }}>
+          <span>Ir a Reportar Novedad</span>
+        </Button>
+      </div>
+    );
+  }
+
+  const cargaTotal = mallas.reduce((acc, m) => {
+    const [hi] = m.hora_inicio.split(':').map(Number);
+    const [hf] = m.hora_fin.split(':').map(Number);
+    return acc + Math.max(0, hf - hi);
+  }, 0);
 
   return (
     <div className="horario-body-container">
@@ -284,11 +358,11 @@ export const MiHorario = () => {
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
           <div className="carga-lectiva-box">
-            <span style={{ fontSize: '16px', fontWeight: '700', color: '#0F172A' }}>32h</span>
+            <span style={{ fontSize: '16px', fontWeight: '700', color: '#0F172A' }}>{cargaTotal}h</span>
             <span style={{ fontSize: '12px', color: '#64748B' }}>/ semana</span>
             <div style={{ width: '1px', height: '16px', backgroundColor: '#E2E8F0' }} />
             <span style={{ fontSize: '12px', fontWeight: '600', color: '#047857', backgroundColor: '#ECFDF5', padding: '2px 8px', borderRadius: '4px' }}>
-              100% Carga Cumplida
+              {mallas.length > 0 ? 'Datos del backend' : 'Sin sesiones'}
             </span>
           </div>
 
@@ -338,7 +412,7 @@ export const MiHorario = () => {
 
       {/* Grid semanal */}
       <div className="horario-grid-week">
-        {MALLA_SEMANAL.map((columna) => (
+        {columnasSemanales.map((columna) => (
           <div className="day-column-container" key={columna.dia}>
             <div className={`day-header-pill ${columna.isToday ? 'today-highlight' : ''}`}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
@@ -363,7 +437,7 @@ export const MiHorario = () => {
 
               return (
                 <div
-                  key={`${columna.dia}-${sesion.ficha}`}
+                  key={`${columna.dia}-${sesion.id}`}
                   className={`session-card-clean ${activa ? 'in-progress' : ''}`}
                   onClick={() => setSelectedSession(sesion)}
                 >
@@ -453,7 +527,7 @@ export const MiHorario = () => {
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   <span style={{ fontSize: '12px', fontWeight: '600', color: '#1E293B' }}>Aprendices Convocados</span>
                   <span style={{ fontSize: '11px', fontWeight: '700', color: '#047857', backgroundColor: '#ECFDF5', padding: '2px 8px', borderRadius: '4px' }}>
-                    {selectedSession.asistieron || '30 / 32 Asistieron'}
+                    {selectedSession.aprendices_convocados !== undefined ? selectedSession.aprendices_convocados : '30 / 32 Asistieron'}
                   </span>
                 </div>
                 <div style={{ height: '6px', backgroundColor: '#F1F5F9', borderRadius: '9999px', overflow: 'hidden' }}>

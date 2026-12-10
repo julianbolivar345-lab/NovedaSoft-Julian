@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useAuth } from '../../hooks/useAuth';
+import { validarEmailSENA, validarLongitudMinima } from '../../utils/validators';
 
 // Importación del logo SENA
 import senaLogo from '../../assets/Sena.png';
@@ -8,30 +10,53 @@ import './Login.css';
 
 export const Login = () => {
   const navigate = useNavigate();
+  const { login, user } = useAuth();
+  const rol = user ? user.rol : null;
+  const es_coordinacion = user && (user.es_coordinacion === true || user.rol === 'coordinadora' || user.rol === 'admin_edificio');
+  const es_tecnico = user && (user.es_tecnico === true || user.rol === 'soporte_tecnico');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [rememberMe, setRememberMe] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    setErrorMessage(''); // Limpiar errores previos
+    setErrorMessage('');
 
     // 1. Validación de Dominio Institucional SENA
     const cleanEmail = email.trim().toLowerCase();
-    if (!cleanEmail.endsWith('@sena.edu.co')) {
+    if (!validarEmailSENA(cleanEmail)) {
       setErrorMessage('El correo debe pertenecer al dominio oficial @sena.edu.co');
       return;
     }
 
     // 2. Validación de Longitud Mínima de Contraseña
-    if (password.length < 8) {
+    if (!validarLongitudMinima(password, 8)) {
       setErrorMessage('La contraseña debe tener una longitud mínima de 8 caracteres.');
       return;
     }
 
-    // Redirección al panel del instructor con menú desplegable/sidebar
-    navigate('/instructor/horario');
+    setIsLoading(true);
+    try {
+      await login({ email: cleanEmail, password });
+
+      let redirectTo = '/instructor/reportar-novedad';
+      if (es_coordinacion || rol === 'coordinadora' || rol === 'admin_edificio') {
+        redirectTo = '/coordinacion/autorizaciones';
+      } else if (es_tecnico || rol === 'soporte_tecnico') {
+        redirectTo = '/instructor/reportar-novedad';
+      } else {
+        redirectTo = '/instructor/reportar-novedad';
+      }
+
+      navigate(redirectTo, { replace: true });
+    } catch (err) {
+      const detalle = err?.message || 'Credenciales inválidas o error de conexión al servidor.';
+      setErrorMessage(detalle);
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (
@@ -212,11 +237,22 @@ export const Login = () => {
             </div>
 
             {/* Botón Iniciar Sesión */}
-            <button type="submit" className="btn-submit-login">
-              <span>Iniciar Sesión </span>
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-                <path strokeLinecap="round" strokeLinejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3" />
-              </svg>
+            <button type="submit" className="btn-submit-login" disabled={isLoading}>
+              {isLoading ? (
+                <>
+                  <span>Autenticando...</span>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                  </svg>
+                </>
+              ) : (
+                <>
+                  <span>Iniciar Sesión </span>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3" />
+                  </svg>
+                </>
+              )}
             </button>
 
             <div style={{ textAlign: 'center', fontSize: '12px', color: '#94a3b8', marginTop: '12px' }}>
