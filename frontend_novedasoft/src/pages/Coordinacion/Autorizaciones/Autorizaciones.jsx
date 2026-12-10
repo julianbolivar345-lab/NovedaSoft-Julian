@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react'
 import { useAlert } from '../../../context/AlertContext/AlertContext';
 import Button from '../../../components/Button/Button';
 import coordinacionService from '../../../services/coordinacionService';
+import { api } from '../../../services/api';
 import './Autorizaciones.css';
 
 const ITEMS_POR_PAGINA = 5;
@@ -59,20 +60,20 @@ export const Autorizaciones = () => {
       const authData = await coordinacionService.getAutorizaciones({ estado: 'pendiente' });
       const authList = Array.isArray(authData) ? authData : authData.results || [];
 
-      // Reportes de novedad para enriquecer cada autorización
-      const reportesRaw = await api.get('/reportes-novedad/');
+      // Reportes de novedad para enriquecer cada autorización (page_size alto para no truncar enriquecimiento)
+      const reportesRaw = await api.get('/reportes-novedad/?page_size=100');
       const reportesList = Array.isArray(reportesRaw) ? reportesRaw : reportesRaw.results || [];
       const reportesMap = {};
       reportesList.forEach((r) => { reportesMap[r.id] = r; });
 
-      // Ambientes para mostrar nombre legible
-      const ambRaw = await api.get('/ambientes/');
+      // Ambientes para mostrar nombre legible (page_size alto para no truncar enriquecimiento)
+      const ambRaw = await api.get('/ambientes/?page_size=100');
       const ambientesList = Array.isArray(ambRaw) ? ambRaw : ambRaw.results || [];
       const ambientesMap = {};
       ambientesList.forEach((a) => { ambientesMap[a.id] = a; });
 
-      // Usuarios (instructores/aprobadores)
-      const userRaw = await api.get('/usuarios/');
+      // Usuarios (instructores/aprobadores) (page_size alto para no truncar enriquecimiento)
+      const userRaw = await api.get('/usuarios/?page_size=100');
       const usuariosList = Array.isArray(userRaw) ? userRaw : userRaw.results || [];
       const usuariosMap = {};
       usuariosList.forEach((u) => { usuariosMap[u.id] = u; });
@@ -82,7 +83,10 @@ export const Autorizaciones = () => {
       setUsuariosMap(usuariosMap);
       setAutorizaciones(authList);
     } catch (err) {
-      setErrorMessage(err?.message || 'No se pudo cargar la bandeja de autorizaciones.');
+      const es403 = String(err?.message || '').includes('403');
+      setErrorMessage(es403
+        ? 'No tienes permiso para consultar la bandeja de autorizaciones. Esta función está disponible para Coordinación y Administración de Edificio.'
+        : err?.message || 'No se pudo cargar la bandeja de autorizaciones.');
       setAutorizaciones([]);
     } finally {
       setIsLoading(false);

@@ -103,7 +103,10 @@ export const HistorialReportes = () => {
       setReportes(results);
       setTotalCount(Array.isArray(data) ? data.length : (data.count || results.length));
     } catch (err) {
-      setErrorMessage(err?.message || 'No se pudo cargar el historial de reportes.');
+      const es403 = String(err?.message || '').includes('403');
+      setErrorMessage(es403
+        ? 'No tienes permiso para consultar el historial de reportes. Esta función está disponible para tu rol de instructor y para Coordinación/Soporte.'
+        : err?.message || 'No se pudo cargar el historial de reportes.');
       setReportes([]);
       setTotalCount(0);
     } finally {

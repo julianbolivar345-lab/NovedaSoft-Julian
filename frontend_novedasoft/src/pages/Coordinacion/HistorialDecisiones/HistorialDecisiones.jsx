@@ -73,17 +73,17 @@ export function HistorialDecisiones() {
       ]);
 
       // Cargar reportes directamente con api (para obtener ambiente, elemento, placa)
-      const reportesRaw = await api.get('/reportes-novedad/');
+      const reportesRaw = await api.get('/reportes-novedad/?page_size=100');
       const reportesList = Array.isArray(reportesRaw) ? reportesRaw : reportesRaw.results || [];
       const reportesMap = {};
       reportesList.forEach((r) => { reportesMap[r.id] = r; });
 
-      const ambientesRaw = await api.get('/ambientes/');
+      const ambientesRaw = await api.get('/ambientes/?page_size=100');
       const ambientesList = Array.isArray(ambientesRaw) ? ambientesRaw : ambientesRaw.results || [];
       const ambientesMap = {};
       ambientesList.forEach((a) => { ambientesMap[a.id] = a; });
 
-      const usuariosRaw = await api.get('/usuarios/');
+      const usuariosRaw = await api.get('/usuarios/?page_size=100');
       const usuariosList = Array.isArray(usuariosRaw) ? usuariosRaw : usuariosRaw.results || [];
       const usuariosMap = {};
       usuariosList.forEach((u) => { usuariosMap[u.id] = u; });
