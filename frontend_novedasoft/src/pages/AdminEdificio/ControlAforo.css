@@ -1,0 +1,294 @@
+/* ==========================================================================
+   CONTROL DE AFORO - ESTÉTICA VERDE/BLANCO NOVEDASOFT
+   ========================================================================== */
+
+.aforo-content {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+/* KPIs superiores */
+.kpis-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+}
+
+.kpi-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  padding: 16px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  box-shadow: var(--shadow-xs);
+}
+
+.kpi-card.kpi-disponibles {
+  border-left: 3px solid var(--color-primary);
+}
+.kpi-card.kpi-ocupados {
+  border-left: 3px solid var(--color-danger);
+}
+.kpi-card.kpi-mantenimiento {
+  border-left: 3px solid var(--color-secondary);
+}
+.kpi-card.kpi-aforo {
+  border-left: 3px solid var(--color-secondary);
+}
+
+.kpi-label {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  color: var(--text-muted);
+}
+
+.kpi-valor {
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--text-heading);
+}
+
+/* Búsqueda y filtros */
+.aforo-filters-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.filter-search-row {
+  display: flex;
+  gap: 0;
+}
+
+.filter-search-row .search-box-wrapper {
+  flex: 1;
+}
+
+.filter-pills-container {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* Tabla de ambientes */
+.aforo-table-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-xs);
+  overflow: hidden;
+}
+
+.table-responsive {
+  overflow-x: auto;
+}
+
+.aforo-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.aforo-table thead th {
+  text-align: left;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border-color);
+  background-color: var(--bg-muted);
+  color: var(--text-body);
+  font-weight: 600;
+  text-transform: uppercase;
+  font-size: 11px;
+  letter-spacing: 0.4px;
+}
+
+.aforo-table tbody td {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border-color);
+  vertical-align: middle;
+}
+
+.aforo-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.aforo-table tbody tr:hover {
+  background-color: var(--color-primary-light);
+}
+
+.codigo-ambiente {
+  font-weight: 700;
+  color: var(--text-heading);
+  font-family: monospace;
+  font-size: 13px;
+}
+
+.nombre-ambiente {
+  font-size: 12px;
+  color: var(--text-body);
+  margin-top: 2px;
+}
+
+.tipo-cell {
+  display: flex;
+  align-items: center;
+}
+
+.tipo-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: var(--radius-full);
+  font-size: 11px;
+  font-weight: 600;
+  background: var(--bg-muted);
+  color: var(--text-body);
+}
+
+.ubicacion-cell {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--text-body);
+}
+
+.ubicacion-label {
+  font-weight: 600;
+  color: var(--text-heading);
+}
+
+.ubicacion-sep {
+  color: var(--text-muted);
+  font-size: 10px;
+}
+
+.aforo-cell {
+  display: flex;
+  align-items: center;
+}
+
+.aforo-valor {
+  font-weight: 700;
+  color: var(--text-heading);
+  font-family: monospace;
+  font-size: 13px;
+}
+
+.actions-cell {
+  text-align: right !important;
+}
+
+.empty-table-cell {
+  text-align: center;
+  padding: 32px 16px;
+  color: var(--text-muted);
+}
+
+/* Footer de paginación */
+.table-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 16px;
+  border-top: 1px solid var(--border-color);
+  background-color: var(--bg-muted);
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.pagination-summary {
+  font-size: 12px;
+  color: var(--text-muted);
+  margin: 0;
+}
+
+/* Drawer de acciones */
+.drawer-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.drawer-form .form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.drawer-form .form-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-body);
+}
+
+.drawer-form .form-label .req {
+  color: var(--color-danger);
+  margin-left: 2px;
+}
+
+.drawer-form .form-select,
+.drawer-form .form-input {
+  width: 100%;
+  padding: 9px 12px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  background-color: var(--bg-surface);
+  color: var(--text-main);
+  font-size: 13px;
+  font-family: inherit;
+}
+
+.drawer-form .form-select:focus,
+.drawer-form .form-input:focus {
+  outline: none;
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px var(--color-primary-light);
+}
+
+.drawer-form .meta-info {
+  margin-top: 8px;
+  padding: 12px;
+  background: var(--bg-muted);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+}
+
+.drawer-form .meta-info .form-label {
+  margin-bottom: 8px;
+}
+
+.drawer-form .meta-row {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  color: var(--text-body);
+}
+
+.drawer-footer-actions {
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .kpis-row {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .filter-pills-container {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .filter-pills-row-bloque {
+    margin-top: 8px;
+  }
+}

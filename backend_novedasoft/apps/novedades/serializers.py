@@ -226,14 +226,25 @@ class HistorialNovedadSerializer(serializers.ModelSerializer):
 
 
 class DiagnosticoSerializer(serializers.ModelSerializer):
+    novedad_radicado = serializers.ReadOnlyField(source="novedad.radicado")
+    tecnico_email = serializers.ReadOnlyField(source="tecnico.email")
+    tecnico_nombre = serializers.SerializerMethodField()
+
     class Meta:
         model = Diagnostico
         fields = [
-            "id", "novedad", "tecnico", "hallazgos", "sla_restante",
+            "id", "novedad", "novedad_radicado", "tecnico", "tecnico_email", "tecnico_nombre",
+            "hallazgos", "sla_restante",
             "fecha_diagnostico",
         ]
         read_only_fields = ["id", "fecha_diagnostico"]
         extra_kwargs = {"tecnico": {"required": False}}
+
+    def get_tecnico_nombre(self, obj):
+        if obj.tecnico:
+            nombre = f"{obj.tecnico.first_name or ''} {obj.tecnico.last_name or ''}".strip()
+            return nombre or obj.tecnico.email
+        return ""
 
     def create(self, validated_data):
         request = self.context.get("request")
@@ -244,10 +255,12 @@ class DiagnosticoSerializer(serializers.ModelSerializer):
 
 
 class AutorizacionSerializer(serializers.ModelSerializer):
+    novedad_radicado = serializers.ReadOnlyField(source="novedad.radicado")
+
     class Meta:
         model = Autorizacion
         fields = [
-            "id", "novedad", "aprobador", "estado", "comentario",
+            "id", "novedad", "novedad_radicado", "aprobador", "estado", "comentario",
             "fecha_decision",
         ]
 
@@ -276,9 +289,20 @@ class AutorizacionSerializer(serializers.ModelSerializer):
 
 
 class MantenimientoSerializer(serializers.ModelSerializer):
+    novedad_radicado = serializers.ReadOnlyField(source="novedad.radicado")
+    responsable_email = serializers.ReadOnlyField(source="responsable.email")
+    responsable_nombre = serializers.SerializerMethodField()
+
     class Meta:
         model = Mantenimiento
         fields = [
-            "id", "novedad", "responsable", "tipo", "accion_realizada",
+            "id", "novedad", "novedad_radicado", "responsable", "responsable_email", "responsable_nombre",
+            "tipo", "accion_realizada",
             "repuestos_utilizados", "fecha_inicio", "fecha_cierre",
         ]
+
+    def get_responsable_nombre(self, obj):
+        if obj.responsable:
+            nombre = f"{obj.responsable.first_name or ''} {obj.responsable.last_name or ''}".strip()
+            return nombre or obj.responsable.email
+        return ""

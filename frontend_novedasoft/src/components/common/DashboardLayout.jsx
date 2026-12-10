@@ -12,6 +12,17 @@ const TITULOS_RUTA = {
   '/coordinacion/autorizaciones': { modulo: 'Coordinación', titulo: 'Autorizaciones Pendientes' },
   '/coordinacion/mapa-ambientes': { modulo: 'Coordinación', titulo: 'Mapa de Ambientes' },
   '/coordinacion/historial': { modulo: 'Coordinación', titulo: 'Historial de Decisiones' },
+  '/soporte/mesa-trabajo': { modulo: 'Soporte Técnico', titulo: 'Mesa de Trabajo TI' },
+  '/soporte/historial': { modulo: 'Soporte Técnico', titulo: 'Historial de Mantenimiento TI' },
+  '/admin-edificio/panel': { modulo: 'Administrador de Edificio', titulo: 'Panel de Administración' },
+  '/admin-edificio/infraestructura': { modulo: 'Administrador de Edificio', titulo: 'Gestión de Infraestructura' },
+  '/admin-edificio/aforo': { modulo: 'Administrador de Edificio', titulo: 'Control de Aforo' },
+  '/admin-edificio/bitacora': { modulo: 'Administrador de Edificio', titulo: 'Bitácora de Mantenimiento' },
+  '/cuentadante/bienes': { modulo: 'Cuentadante', titulo: 'Bienes de Cuentadancia' },
+  '/cuentadante/actas': { modulo: 'Cuentadante', titulo: 'Actas de Entrega / Devolución' },
+  '/cuentadante/historial': { modulo: 'Cuentadante', titulo: 'Historial de Bajas y Recepciones' },
+  '/facilitador/carga-malla': { modulo: 'Facilitador', titulo: 'Carga de Malla Horaria' },
+  '/facilitador/asignacion-horarios': { modulo: 'Facilitador', titulo: 'Gestión de Asignación de Horarios' },
 };
 
 export const DashboardLayout = ({ role = 'instructor' }) => {

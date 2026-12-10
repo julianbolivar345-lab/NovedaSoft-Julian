@@ -1,0 +1,334 @@
+/* ==========================================================================
+   BIENES DE CUENTADANCIA - ESTÉTICA VERDE/BLANCO NOVEDASOFT
+   ========================================================================== */
+
+.bienes-content {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+/* KPIs superiores */
+.kpis-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+}
+
+.kpi-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  padding: 16px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  box-shadow: var(--shadow-xs);
+}
+
+.kpi-card.kpi-operativos {
+  border-left: 3px solid var(--color-primary);
+}
+.kpi-card.kpi-mantenimiento {
+  border-left: 3px solid var(--color-secondary);
+}
+.kpi-card.kpi-revision {
+  border-left: 3px solid var(--color-secondary);
+}
+
+.kpi-label {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  color: var(--text-muted);
+}
+
+.kpi-valor {
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--text-heading);
+}
+
+/* Búsqueda y filtros */
+.bienes-filters-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.filter-search-row {
+  display: flex;
+  gap: 0;
+}
+
+.filter-search-row .search-box-wrapper {
+  flex: 1;
+}
+
+.filter-pills-container {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* Tabla de bienes */
+.bienes-table-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-xs);
+  overflow: hidden;
+}
+
+.table-responsive {
+  overflow-x: auto;
+}
+
+.bienes-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.bienes-table thead th {
+  text-align: left;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border-color);
+  background-color: var(--bg-muted);
+  color: var(--text-body);
+  font-weight: 600;
+  text-transform: uppercase;
+  font-size: 11px;
+  letter-spacing: 0.4px;
+}
+
+.bienes-table tbody td {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border-color);
+  vertical-align: middle;
+}
+
+.bienes-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.bienes-table tbody tr:hover {
+  background-color: var(--color-primary-light);
+}
+
+.codigo-activo {
+  font-weight: 700;
+  color: var(--text-heading);
+  font-family: monospace;
+  font-size: 13px;
+}
+
+.nombre-bien {
+  font-weight: 600;
+  color: var(--text-heading);
+  font-size: 13px;
+  margin-top: 2px;
+}
+
+.desc-bien {
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+.placa-serial {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.placa-numero {
+  font-family: monospace;
+  font-weight: 700;
+  color: #226d00;
+  font-size: 12px;
+}
+
+.serial-fab {
+  font-family: monospace;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.categoria-cell {
+  display: flex;
+  align-items: center;
+}
+
+.categoria-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: var(--radius-full);
+  font-size: 11px;
+  font-weight: 600;
+  background: var(--bg-muted);
+  color: var(--text-body);
+}
+
+.ubicacion-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 12px;
+  color: var(--text-body);
+}
+
+.ubicacion-label {
+  font-weight: 600;
+  color: var(--text-heading);
+}
+
+.ambiente-cell {
+  font-size: 11px;
+  color: var(--color-secondary);
+}
+
+.actions-cell {
+  text-align: right !important;
+}
+
+.actions-group {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.actions-group .btn-icon {
+  margin-right: 4px;
+  font-size: 12px;
+}
+
+.empty-table-cell {
+  text-align: center;
+  padding: 32px 16px;
+  color: var(--text-muted);
+}
+
+/* Footer de paginación */
+.table-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 16px;
+  border-top: 1px solid var(--border-color);
+  background-color: var(--bg-muted);
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.pagination-summary {
+  font-size: 12px;
+  color: var(--text-muted);
+  margin: 0;
+}
+
+/* Drawer de ficha técnica */
+.drawer-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.drawer-form .form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.drawer-form .form-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-body);
+}
+
+.drawer-form .form-label .req {
+  color: var(--color-danger);
+  margin-left: 2px;
+}
+
+.drawer-form .form-select,
+.drawer-form .form-textarea {
+  width: 100%;
+  padding: 9px 12px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  background-color: var(--bg-surface);
+  color: var(--text-main);
+  font-size: 13px;
+  font-family: inherit;
+}
+
+.drawer-form .form-select:focus,
+.drawer-form .form-textarea:focus {
+  outline: none;
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px var(--color-primary-light);
+}
+
+.drawer-form .form-textarea {
+  resize: vertical;
+  min-height: 80px;
+}
+
+.drawer-form .meta-info {
+  margin-top: 8px;
+  padding: 12px;
+  background: var(--bg-muted);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+}
+
+.drawer-form .meta-info .form-label {
+  margin-bottom: 8px;
+}
+
+.drawer-form .meta-row {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  color: var(--text-body);
+}
+
+.drawer-actions-bottom {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-color);
+}
+
+.drawer-footer-actions {
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .kpis-row {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .actions-group {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .actions-group button {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .filter-pills-container {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}

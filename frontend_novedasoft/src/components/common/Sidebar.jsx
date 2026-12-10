@@ -12,7 +12,16 @@ import {
   Menu,
   X,
   Layers,
-  User
+  User,
+  Wrench,
+  Settings,
+  Building2,
+  Shield,
+  ClipboardList,
+  PieChart,
+  Activity,
+  Save,
+  Users,
 } from 'lucide-react';
 import Button from '../Button/Button';
 import './Sidebar.css';
@@ -38,6 +47,45 @@ const MENU_POR_ROL = {
       { label: 'Autorizaciones Pendientes', path: '/coordinacion/autorizaciones', icon: FileText, count: 4 },
       { label: 'Mapa de Ambientes', path: '/coordinacion/mapa-ambientes', icon: LayoutGrid },
       { label: 'Historial de Decisiones', path: '/coordinacion/historial', icon: History },
+    ],
+  },
+  soporte: {
+    badge: 'Soporte Técnico TI',
+    defaultUser: 'Tec. Soporte TI',
+    defaultRole: 'Soporte Técnico - CIDE Soacha',
+    items: [
+      { label: 'Mesa de Trabajo TI', path: '/soporte/mesa-trabajo', icon: Wrench },
+      { label: 'Historial de Mantenimiento TI', path: '/soporte/historial', icon: Settings },
+    ],
+  },
+  admin_edificio: {
+    badge: 'Administrador de Edificio',
+    defaultUser: 'Admin. Edificio',
+    defaultRole: 'Administrador de Edificio - CIDE Soacha',
+    items: [
+      { label: 'Panel de Administración', path: '/admin-edificio/panel', icon: Building2, count: 3 },
+      { label: 'Gestión de Infraestructura', path: '/admin-edificio/infraestructura', icon: ClipboardList },
+      { label: 'Control de Aforo', path: '/admin-edificio/aforo', icon: Shield },
+      { label: 'Bitácora de Mantenimiento', path: '/admin-edificio/bitacora', icon: Activity },
+    ],
+  },
+  cuentadante: {
+    badge: 'Cuentadante',
+    defaultUser: 'Cuentadante de Bienes',
+    defaultRole: 'Cuentadante - CIDE Soacha',
+    items: [
+      { label: 'Bienes de Cuentadancia', path: '/cuentadante/bienes', icon: Save },
+      { label: 'Actas de Entrega / Devolución', path: '/cuentadante/actas', icon: ClipboardList },
+      { label: 'Historial de Bajas y Recepciones', path: '/cuentadante/historial', icon: Activity },
+    ],
+  },
+  facilitador: {
+    badge: 'Facilitador',
+    defaultUser: 'Facilitador Académico',
+    defaultRole: 'Facilitador - CIDE Soacha',
+    items: [
+      { label: 'Carga de Malla Horaria', path: '/facilitador/carga-malla', icon: Users },
+      { label: 'Gestión de Asignación de Horarios', path: '/facilitador/asignacion-horarios', icon: ClipboardList },
     ],
   },
 };

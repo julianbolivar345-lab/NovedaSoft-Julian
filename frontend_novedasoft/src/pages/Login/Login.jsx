@@ -10,10 +10,8 @@ import './Login.css';
 
 export const Login = () => {
   const navigate = useNavigate();
-  const { login, user } = useAuth();
+  const { login, user, obtenerRutaPorRol } = useAuth();
   const rol = user ? user.rol : null;
-  const es_coordinacion = user && (user.es_coordinacion === true || user.rol === 'coordinadora' || user.rol === 'admin_edificio');
-  const es_tecnico = user && (user.es_tecnico === true || user.rol === 'soporte_tecnico');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [rememberMe, setRememberMe] = useState(false);
@@ -39,17 +37,10 @@ export const Login = () => {
 
     setIsLoading(true);
     try {
-      await login({ email: cleanEmail, password });
-
-      let redirectTo = '/instructor/reportar-novedad';
-      if (es_coordinacion || rol === 'coordinadora' || rol === 'admin_edificio') {
-        redirectTo = '/coordinacion/autorizaciones';
-      } else if (es_tecnico || rol === 'soporte_tecnico') {
-        redirectTo = '/instructor/reportar-novedad';
-      } else {
-        redirectTo = '/instructor/reportar-novedad';
-      }
-
+      const data = await login({ email: cleanEmail, password });
+      const usuarioLogueado = data.user || data || {};
+      const rolUsuario = usuarioLogueado.rol || rol;
+      const redirectTo = obtenerRutaPorRol(rolUsuario) || '/instructor/reportar-novedad';
       navigate(redirectTo, { replace: true });
     } catch (err) {
       const detalle = err?.message || 'Credenciales inválidas o error de conexión al servidor.';

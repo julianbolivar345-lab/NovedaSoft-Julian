@@ -1,0 +1,449 @@
+/* ==========================================================================
+   BITÁCORA DE MANTENIMIENTO EXTERNO - ESTÉTICA VERDE/BLANCO NOVEDASOFT
+   ========================================================================== */
+
+.bitacora-content {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+/* KPIs superiores */
+.kpis-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+}
+
+.kpi-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  padding: 16px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  box-shadow: var(--shadow-xs);
+}
+
+.kpi-card.kpi-diagnosticos {
+  border-left: 3px solid var(--color-secondary);
+}
+.kpi-card.kpi-mantenimientos {
+  border-left: 3px solid var(--color-primary);
+}
+
+.kpi-label {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  color: var(--text-muted);
+}
+
+.kpi-valor {
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--text-heading);
+}
+
+/* Acción rápida */
+.accion-rapida-section {
+  display: flex;
+  justify-content: flex-start;
+}
+
+.accion-rapida-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  padding: 16px 20px;
+  box-shadow: var(--shadow-xs);
+  width: 100%;
+}
+
+.accion-rapida-contenido {
+  flex: 1;
+}
+
+.accion-rapida-titulo {
+  font-weight: 700;
+  color: var(--text-heading);
+  font-size: 14px;
+  margin-bottom: 4px;
+  display: block;
+}
+
+.accion-rapida-desc {
+  font-size: 12px;
+  color: var(--text-muted);
+  display: block;
+}
+
+.accion-rapida-actions {
+  flex-shrink: 0;
+  margin-left: 16px;
+}
+
+/* Búsqueda y filtros */
+.bitacora-filters-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.filter-search-row {
+  display: flex;
+  gap: 0;
+}
+
+.filter-search-row .search-box-wrapper {
+  flex: 1;
+}
+
+.filter-pills-container {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* Tabla de historial */
+.bitacora-table-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-xs);
+  overflow: hidden;
+}
+
+.table-responsive {
+  overflow-x: auto;
+}
+
+.bitacora-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.bitacora-table thead th {
+  text-align: left;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border-color);
+  background-color: var(--bg-muted);
+  color: var(--text-body);
+  font-weight: 600;
+  text-transform: uppercase;
+  font-size: 11px;
+  letter-spacing: 0.4px;
+}
+
+.bitacora-table tbody td {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border-color);
+  vertical-align: middle;
+}
+
+.bitacora-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.bitacora-table tbody tr:hover {
+  background-color: var(--color-primary-light);
+}
+
+.tipo-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: var(--radius-full);
+  font-size: 11px;
+  font-weight: 600;
+  background: var(--bg-muted);
+  color: var(--text-body);
+  margin-bottom: 4px;
+}
+
+.radicado-code {
+  font-weight: 700;
+  color: var(--text-heading);
+  font-family: monospace;
+  font-size: 13px;
+}
+
+.fecha-row {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.tecnico-cell {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.tecnico-label {
+  font-weight: 600;
+  color: var(--text-heading);
+  font-size: 13px;
+}
+
+.detalle-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.detalle-titulo {
+  font-weight: 600;
+  color: var(--text-heading);
+  font-size: 13px;
+}
+
+.detalle-desc {
+  font-size: 12px;
+  color: var(--text-body);
+  margin: 0;
+  line-height: 1.4;
+}
+
+.detalle-extra {
+  display: inline-block;
+  margin-top: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--color-secondary);
+}
+
+.actions-cell {
+  text-align: right !important;
+}
+
+.actions-group {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.actions-group .btn-icon {
+  margin-right: 4px;
+  font-size: 12px;
+}
+
+.empty-table-cell {
+  text-align: center;
+  padding: 32px 16px;
+  color: var(--text-muted);
+}
+
+/* Footer de paginación */
+.table-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 16px;
+  border-top: 1px solid var(--border-color);
+  background-color: var(--bg-muted);
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.pagination-summary {
+  font-size: 12px;
+  color: var(--text-muted);
+  margin: 0;
+}
+
+/* Drawer de detalle técnico */
+.drawer-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.detail-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+}
+
+.detail-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px;
+  background: var(--bg-muted);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+}
+
+.detail-label {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  color: var(--text-muted);
+}
+
+.detail-valor {
+  font-size: 13px;
+  color: var(--text-heading);
+  font-weight: 500;
+}
+
+.detail-valor.radicado-code {
+  font-family: monospace;
+  font-weight: 700;
+}
+
+.detail-section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.section-title {
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  color: var(--text-muted);
+}
+
+.detail-contenido {
+  font-size: 13px;
+  color: var(--text-body);
+  line-height: 1.5;
+  padding: 12px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+}
+
+.drawer-footer-actions {
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+}
+
+/* Drawer de registro de formulario */
+.drawer-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.drawer-form .form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.drawer-form .form-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-body);
+}
+
+.drawer-form .form-label .req {
+  color: var(--color-danger);
+  margin-left: 2px;
+}
+
+.drawer-form .form-input,
+.drawer-form .form-select,
+.drawer-form .form-textarea {
+  width: 100%;
+  padding: 9px 12px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  background-color: var(--bg-surface);
+  color: var(--text-main);
+  font-size: 13px;
+  font-family: inherit;
+}
+
+.drawer-form .form-input:focus,
+.drawer-form .form-select:focus,
+.drawer-form .form-textarea:focus {
+  outline: none;
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px var(--color-primary-light);
+}
+
+.drawer-form .form-textarea {
+  resize: vertical;
+  min-height: 80px;
+}
+
+.drawer-form .form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+}
+
+.drawer-form .meta-info {
+  margin-top: 8px;
+  padding: 12px;
+  background: var(--bg-muted);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+}
+
+.drawer-form .meta-info .form-label {
+  margin-bottom: 8px;
+}
+
+.drawer-form .meta-row {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  color: var(--text-body);
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .kpis-row {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .accion-rapida-card {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 16px;
+  }
+
+  .accion-rapida-actions {
+    margin-left: 0;
+    width: 100%;
+  }
+
+  .detail-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .drawer-form .form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .filter-pills-container {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .actions-group {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .actions-group button {
+    width: 100%;
+    justify-content: center;
+  }
+}

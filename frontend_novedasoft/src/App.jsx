@@ -21,6 +21,25 @@ import Autorizaciones from './pages/Coordinacion/Autorizaciones/Autorizaciones';
 import MapaAmbientes from './pages/Coordinacion/MapaAmbientes/MapaAmbientes';
 import HistorialDecisiones from './pages/Coordinacion/HistorialDecisiones/HistorialDecisiones';
 
+// Soporte Técnico
+import { MesaTrabajoTI } from './pages/Soporte/MesaTrabajoTI';
+import { HistorialMantenimientoTI } from './pages/Soporte/HistorialMantenimientoTI';
+
+// Administrador de Edificio
+import { PanelAdminEdificio } from './pages/AdminEdificio/PanelAdminEdificio';
+import { GestionInfraestructura } from './pages/AdminEdificio/GestionInfraestructura';
+import { ControlAforo } from './pages/AdminEdificio/ControlAforo';
+import { BitacoraMantenimientoExterno } from './pages/AdminEdificio/BitacoraMantenimientoExterno';
+
+// Cuentadante
+import { BienesCuentadancia } from './pages/Cuentadante/BienesCuentadancia';
+import { ActasEntregaDevolucion } from './pages/Cuentadante/ActasEntregaDevolucion';
+import { HistorialBajasRecepciones } from './pages/Cuentadante/HistorialBajasRecepciones';
+
+// Facilitador
+import { CargaMallaHoraria } from './pages/Facilitador/CargaMallaHoraria';
+import { GestionAsignacionHorarios } from './pages/Facilitador/GestionAsignacionHorarios';
+
 // Contexto
 import { AlertProvider } from './context/AlertContext/AlertContext';
 import PrivateRoute from './components/common/PrivateRoute';
@@ -61,6 +80,57 @@ function App() {
           <Route path="/coordinacion/autorizaciones" element={<Autorizaciones />} />
           <Route path="/coordinacion/mapa-ambientes" element={<MapaAmbientes />} />
           <Route path="/coordinacion/historial" element={<HistorialDecisiones />} />
+        </Route>
+
+        {/* Rutas Soporte Técnico con Sidebar + Topbar + LogoutModal compartidos */}
+        <Route
+          element={
+            <PrivateRoute allowedRoles={['soporte_tecnico', 'coordinadora', 'admin_edificio']}>
+              <DashboardLayout role="soporte" />
+            </PrivateRoute>
+          }
+        >
+          <Route path="/soporte/mesa-trabajo" element={<MesaTrabajoTI />} />
+          <Route path="/soporte/historial" element={<HistorialMantenimientoTI />} />
+        </Route>
+
+        {/* Rutas Administrador de Edificio con Sidebar + Topbar + LogoutModal compartidos */}
+        <Route
+          element={
+            <PrivateRoute allowedRoles={['admin_edificio', 'coordinadora']}>
+              <DashboardLayout role="admin_edificio" />
+            </PrivateRoute>
+          }
+        >
+          <Route path="/admin-edificio/panel" element={<PanelAdminEdificio />} />
+          <Route path="/admin-edificio/infraestructura" element={<GestionInfraestructura />} />
+          <Route path="/admin-edificio/aforo" element={<ControlAforo />} />
+          <Route path="/admin-edificio/bitacora" element={<BitacoraMantenimientoExterno />} />
+        </Route>
+
+        {/* Rutas Cuentadante con Sidebar + Topbar + LogoutModal compartidos */}
+        <Route
+          element={
+            <PrivateRoute allowedRoles={['cuentadante', 'coordinadora', 'admin_edificio']}>
+              <DashboardLayout role="cuentadante" />
+            </PrivateRoute>
+          }
+        >
+          <Route path="/cuentadante/bienes" element={<BienesCuentadancia />} />
+          <Route path="/cuentadante/actas" element={<ActasEntregaDevolucion />} />
+          <Route path="/cuentadante/historial" element={<HistorialBajasRecepciones />} />
+        </Route>
+
+        {/* Rutas Facilitador con Sidebar + Topbar + LogoutModal compartidos */}
+        <Route
+          element={
+            <PrivateRoute allowedRoles={['facilitador', 'coordinadora', 'admin_edificio']}>
+              <DashboardLayout role="facilitador" />
+            </PrivateRoute>
+          }
+        >
+          <Route path="/facilitador/carga-malla" element={<CargaMallaHoraria />} />
+          <Route path="/facilitador/asignacion-horarios" element={<GestionAsignacionHorarios />} />
         </Route>
 
         {/* Fallback */}

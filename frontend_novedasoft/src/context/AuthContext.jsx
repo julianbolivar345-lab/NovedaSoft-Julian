@@ -81,7 +81,28 @@ export const AuthProvider = ({ children }) => {
   const es_tecnico =
     user && (user.es_tecnico === true || user.rol === 'soporte_tecnico');
 
+  const es_cuentadante =
+    user && (user.es_cuentadante === true || user.rol === 'cuentadante');
+
+  const es_facilitador =
+    user && (user.es_facilitador === true || user.rol === 'facilitador');
+
   const rol = user ? user.rol : null;
+
+  const RUTAS_POR_ROL = {
+    instructor: '/instructor/reportar-novedad',
+    coordinadora: '/coordinacion/autorizaciones',
+    coordinacion: '/coordinacion/autorizaciones',
+    soporte_tecnico: '/soporte/mesa-trabajo',
+    admin_edificio: '/admin-edificio/panel',
+    cuentadante: '/cuentadante/bienes',
+    facilitador: '/facilitador/carga-malla',
+  };
+
+  const obtenerRutaPorRol = useCallback((rolUsuario) => {
+    if (!rolUsuario) return RUTAS_POR_ROL.instructor;
+    return RUTAS_POR_ROL[rolUsuario] || RUTAS_POR_ROL.instructor;
+  }, []);
 
   const value = {
     user,
@@ -91,6 +112,9 @@ export const AuthProvider = ({ children }) => {
     rol,
     es_coordinacion,
     es_tecnico,
+    es_cuentadante,
+    es_facilitador,
+    obtenerRutaPorRol,
     login,
     logout,
   };

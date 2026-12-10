@@ -1,0 +1,334 @@
+/* ==========================================================================
+   MESA DE TRABAJO TI - ESTÉTICA INSTITUCIONAL VERDE/BLANCO NOVEDASOFT
+   ========================================================================== */
+
+.mesa-content {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+/* KPIs superiores */
+.kpis-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+}
+
+.kpi-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  padding: 16px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  box-shadow: var(--shadow-xs);
+}
+
+.kpi-card.kpi-pendientes {
+  border-left: 3px solid var(--color-danger);
+}
+.kpi-card.kpi-enproceso {
+  border-left: 3px solid var(--color-secondary);
+}
+.kpi-card.kpi-resueltos {
+  border-left: 3px solid var(--color-primary);
+}
+
+.kpi-label {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  color: var(--text-muted);
+}
+
+.kpi-valor {
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--text-heading);
+}
+
+/* Búsqueda y filtros */
+.mesa-filters-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.filter-search-row {
+  display: flex;
+  gap: 0;
+}
+
+.filter-search-row .search-box-wrapper {
+  flex: 1;
+}
+
+.filter-pills-container {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* Tabla de reportes */
+.mesa-table-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-xs);
+  overflow: hidden;
+}
+
+.table-responsive {
+  overflow-x: auto;
+}
+
+.mesa-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.mesa-table thead th {
+  text-align: left;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border-color);
+  background-color: var(--bg-muted);
+  color: var(--text-body);
+  font-weight: 600;
+  text-transform: uppercase;
+  font-size: 11px;
+  letter-spacing: 0.4px;
+}
+
+.mesa-table tbody td {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border-color);
+  vertical-align: middle;
+}
+
+.mesa-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.mesa-table tbody tr:hover {
+  background-color: var(--color-primary-light);
+}
+
+.radicado-code {
+  font-weight: 700;
+  color: var(--text-heading);
+  font-family: monospace;
+  font-size: 13px;
+}
+
+.fecha-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-top: 4px;
+}
+
+.cell-title {
+  font-weight: 600;
+  color: var(--text-heading);
+}
+
+.cell-sub {
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+.cell-element {
+  font-weight: 600;
+  color: var(--text-heading);
+  font-family: monospace;
+  font-size: 12px;
+}
+
+.placa-badge {
+  display: inline-block;
+  margin-top: 4px;
+  font-size: 11px;
+  font-family: monospace;
+  background: var(--bg-muted);
+  color: var(--color-secondary);
+  padding: 2px 6px;
+  border-radius: var(--radius-sm);
+}
+
+.motivo-title {
+  font-weight: 600;
+  color: var(--text-heading);
+}
+
+.impact-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 8px;
+  border-radius: var(--radius-full);
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+  margin-top: 4px;
+}
+
+.impact-bajo { background: #fef3c7; color: #d97706; }
+.impact-medio { background: var(--color-secondary-light); color: var(--color-secondary); }
+.impact-alto { background: var(--color-danger-light); color: var(--color-danger); }
+.impact-critico { background: var(--color-danger-light); color: var(--color-danger); font-weight: 700; }
+
+.actions-cell {
+  text-align: right !important;
+}
+
+.actions-group {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.actions-group .btn-icon {
+  margin-right: 4px;
+  font-size: 12px;
+}
+
+.empty-table-cell {
+  text-align: center;
+  padding: 32px 16px;
+  color: var(--text-muted);
+}
+
+/* Footer de paginación */
+.table-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 16px;
+  border-top: 1px solid var(--border-color);
+  background-color: var(--bg-muted);
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.pagination-summary {
+  font-size: 12px;
+  color: var(--text-muted);
+  margin: 0;
+}
+
+/* Drawer de acciones técnicas */
+.drawer-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.drawer-form .form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.drawer-form .form-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-body);
+}
+
+.drawer-form .form-label .req {
+  color: var(--color-danger);
+  margin-left: 2px;
+}
+
+.drawer-form .form-input,
+.drawer-form .form-select,
+.drawer-form .form-textarea {
+  width: 100%;
+  padding: 9px 12px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  background-color: var(--bg-surface);
+  color: var(--text-main);
+  font-size: 13px;
+  font-family: inherit;
+}
+
+.drawer-form .form-input:focus,
+.drawer-form .form-select:focus,
+.drawer-form .form-textarea:focus {
+  outline: none;
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px var(--color-primary-light);
+}
+
+.drawer-form .form-textarea {
+  resize: vertical;
+  min-height: 80px;
+}
+
+.drawer-form .form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+}
+
+.drawer-form .meta-info {
+  margin-top: 8px;
+  padding: 12px;
+  background: var(--bg-muted);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+}
+
+.drawer-form .meta-info .form-label {
+  margin-bottom: 8px;
+}
+
+.drawer-form .meta-row {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  color: var(--text-body);
+}
+
+.drawer-footer-actions {
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .kpis-row {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .actions-group {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .actions-group button {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .drawer-form .form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .drawer-form .meta-row {
+    flex-direction: column;
+    gap: 4px;
+  }
+}
