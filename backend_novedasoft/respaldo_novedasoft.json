@@ -1,0 +1,31 @@
+[
+{
+  "model": "sessions.session",
+  "pk": "mh0xyv5tbazce1aexj5qbbi4tn5xv1e0",
+  "fields": {
+    "session_data": ".eJxVjDEOgzAMAP_iuYoSE4fA2L1viOw4FNoKJAJT1b9XSAztene6NyTetzHttaxpUujBweWXCednmQ-hD57vi8nLvK2TmCMxp63mtmh5Xc_2bzByHaEH0dCVhrsSCUks2pDROiTGSM4i-Rxta1VKxEiiOIRMgwuKvmm58wyfL8JHNwA:1xaQ9s:g6R34Pq22gI7aK5HA-xf3EIFLYAhOI_H5xgz-kayAnc",
+    "expire_date": "2026-12-21T04:17:00.020Z"
+  }
+},
+{
+  "model": "usuarios.usuario",
+  "pk": 1,
+  "fields": {
+    "password": "pbkdf2_sha256$1500000$lkkdkYupd1MD6mLaviPTdF$q8oqCugPZF2zXm1mSK6eN5Hn7jIQcrD+C/32gp3AFiw=",
+    "last_login": "2026-12-07T04:17:00.018Z",
+    "is_superuser": true,
+    "username": "julian",
+    "first_name": "",
+    "last_name": "",
+    "is_staff": true,
+    "is_active": true,
+    "date_joined": "2026-12-07T03:42:15.405Z",
+    "email": "julian@sena.edu.co",
+    "rol": "instructor",
+    "fecha_ultimo_acceso": null,
+    "telefono": "",
+    "groups": [],
+    "user_permissions": []
+  }
+}
+]
