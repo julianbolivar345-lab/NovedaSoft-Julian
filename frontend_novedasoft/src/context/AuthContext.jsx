@@ -1,9 +1,21 @@
-import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import React, {
+  createContext,
+  useContext,
+  useState,
+  useEffect,
+  useCallback,
+} from 'react';
+import { authService } from '../services/authService';
+import { api } from '../services/api';
 
 const AuthContext = createContext(null);
 
+/**
+ * Contexto de autenticación.
+ * Gestiona el estado de sesión, usuario autenticado, rol y banderas
+ * de rol (es_coordinacion, es_tecnico) de forma coherente con api.js y authService.js.
+ */
 export const AuthProvider = ({ children }) => {
-  const [token, setToken] = useState(() => localStorage.getItem('novedasoft_token'));
   const [user, setUser] = useState(() => {
     try {
       const raw = localStorage.getItem('novedasoft_user');
@@ -12,33 +24,79 @@ export const AuthProvider = ({ children }) => {
       return null;
     }
   });
+  const [loading, setLoading] = useState(true);
+  const [isAuthenticated, setIsAuthenticated] = useState(!!api.getToken());
 
   useEffect(() => {
-    if (token) localStorage.setItem('novedasoft_token', token);
-    else localStorage.removeItem('novedasoft_token');
-  }, [token]);
+    const initAuth = async () => {
+      const token = api.getToken();
+      if (token) {
+        try {
+          const userData = await authService.me();
+          setUser(userData);
+          localStorage.setItem('novedasoft_user', JSON.stringify(userData));
+          setIsAuthenticated(true);
+        } catch {
+          api.clearTokens();
+          localStorage.removeItem('novedasoft_user');
+          setUser(null);
+          setIsAuthenticated(false);
+        }
+      } else {
+        setUser(null);
+        setIsAuthenticated(false);
+      }
+      setLoading(false);
+    };
 
-  useEffect(() => {
-    if (user) localStorage.setItem('novedasoft_user', JSON.stringify(user));
-    else localStorage.removeItem('novedasoft_user');
-  }, [user]);
-
-  const isAuthenticated = !!token;
-
-  const login = useCallback((tokenValue, userData) => {
-    setToken(tokenValue);
-    setUser(userData || null);
+    initAuth();
   }, []);
 
-  const logout = useCallback(() => {
-    setToken(null);
+  const login = useCallback(async (credentials) => {
+    const data = await authService.login(credentials);
+    const userData = data.user || data;
+    setUser(userData);
+    localStorage.setItem('novedasoft_user', JSON.stringify(userData));
+    setIsAuthenticated(true);
+    setLoading(false);
+    return data;
+  }, []);
+
+  const logout = useCallback(async () => {
+    try {
+      await authService.logout();
+    } catch {
+      // Ignorar errores del backend al hacer logout.
+    }
+    api.clearTokens();
+    localStorage.removeItem('novedasoft_user');
     setUser(null);
+    setIsAuthenticated(false);
+    setLoading(false);
   }, []);
+
+  const es_coordinacion =
+    user && (user.es_coordinacion === true || user.rol === 'coordinadora' || user.rol === 'admin_edificio');
+
+  const es_tecnico =
+    user && (user.es_tecnico === true || user.rol === 'soporte_tecnico');
+
+  const rol = user ? user.rol : null;
+
+  const value = {
+    user,
+    loading,
+    isAuthenticated,
+    token: api.getToken(),
+    rol,
+    es_coordinacion,
+    es_tecnico,
+    login,
+    logout,
+  };
 
   return (
-    <AuthContext.Provider value={{ token, user, isAuthenticated, login, logout }}>
-      {children}
-    </AuthContext.Provider>
+    <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
   );
 };
 

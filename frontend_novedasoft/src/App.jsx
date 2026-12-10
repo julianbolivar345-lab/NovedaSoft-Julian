@@ -23,6 +23,7 @@ import HistorialDecisiones from './pages/Coordinacion/HistorialDecisiones/Histor
 
 // Contexto
 import { AlertProvider } from './context/AlertContext/AlertContext';
+import PrivateRoute from './components/common/PrivateRoute';
 
 function App() {
   return (
@@ -35,7 +36,13 @@ function App() {
         <Route path="/forgot-password" element={<ForgotPassword />} />
 
         {/* Rutas Instructor con Sidebar + Topbar + LogoutModal compartidos */}
-        <Route element={<DashboardLayout role="instructor" />}>
+        <Route
+          element={
+            <PrivateRoute allowedRoles={['instructor', 'coordinadora', 'admin_edificio', 'soporte_tecnico']}>
+              <DashboardLayout role="instructor" />
+            </PrivateRoute>
+          }
+        >
           <Route path="/instructor/horario" element={<MiHorario />} />
           <Route path="/instructor/verificar-ambiente" element={<VerificarAmbiente />} />
           <Route path="/instructor/reportar-novedad" element={<ReportarNovedadForm />} />
@@ -44,7 +51,13 @@ function App() {
         </Route>
 
         {/* Rutas Coordinación con Sidebar + Topbar + LogoutModal compartidos */}
-        <Route element={<DashboardLayout role="coordinacion" />}>
+        <Route
+          element={
+            <PrivateRoute allowedRoles={['coordinadora', 'admin_edificio', 'soporte_tecnico']}>
+              <DashboardLayout role="coordinacion" />
+            </PrivateRoute>
+          }
+        >
           <Route path="/coordinacion/autorizaciones" element={<Autorizaciones />} />
           <Route path="/coordinacion/mapa-ambientes" element={<MapaAmbientes />} />
           <Route path="/coordinacion/historial" element={<HistorialDecisiones />} />
