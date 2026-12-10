@@ -1,6 +1,12 @@
 from rest_framework import serializers
 from django.db import transaction
 from django.utils import timezone
+from apps.comun.notificaciones import (
+    notificar_creacion_novedad,
+    notificar_autorizacion_pendiente,
+    notificar_cambio_estado_novedad,
+    notificar_decision_autorizacion,
+)
 from .models import (
     ReporteNovedad, EvidenciaNovedad, HistorialNovedad,
     Diagnostico, Autorizacion, Mantenimiento,
@@ -153,6 +159,13 @@ class ReporteNovedadSerializer(serializers.ModelSerializer):
                 estado=Autorizacion.EstadoAutorizacion.PENDIENTE,
                 comentario="Autorización requerida por nivel de impacto",
             )
+            notificar_autorizacion_pendiente(
+                Autorizacion.objects.filter(novedad=novedad).first(),
+                novedad,
+                usuario,
+            )
+
+        notificar_creacion_novedad(novedad, usuario)
 
         return novedad
 
@@ -173,6 +186,12 @@ class ReporteNovedadSerializer(serializers.ModelSerializer):
                 estado_anterior=estado_anterior,
                 estado_nuevo=novedad.estado,
                 comentario=validated_data.get("resolucion_texto", ""),
+            )
+            notificar_cambio_estado_novedad(
+                novedad,
+                estado_anterior,
+                novedad.estado,
+                usuario,
             )
 
         if estado_nuevo == ReporteNovedad.EstadoReporte.CERRADO:
@@ -214,6 +233,14 @@ class DiagnosticoSerializer(serializers.ModelSerializer):
             "fecha_diagnostico",
         ]
         read_only_fields = ["id", "fecha_diagnostico"]
+        extra_kwargs = {"tecnico": {"required": False}}
+
+    def create(self, validated_data):
+        request = self.context.get("request")
+        usuario = getattr(request, "user", None) if request else None
+        if usuario and not validated_data.get("tecnico"):
+            validated_data["tecnico"] = usuario
+        return super().create(validated_data)
 
 
 class AutorizacionSerializer(serializers.ModelSerializer):
@@ -239,6 +266,12 @@ class AutorizacionSerializer(serializers.ModelSerializer):
         if autorizacion.estado != estado_anterior:
             autorizacion.fecha_decision = timezone.now()
             autorizacion.save(update_fields=["fecha_decision"])
+            notificar_decision_autorizacion(
+                autorizacion,
+                estado_anterior,
+                autorizacion.estado,
+                self.context.get("request").user if self.context.get("request") else None,
+            )
         return autorizacion
 
 

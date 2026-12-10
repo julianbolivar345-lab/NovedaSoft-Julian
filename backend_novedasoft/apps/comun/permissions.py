@@ -44,3 +44,27 @@ class CualquierRolPermitido(BasePermission):
         if not request.user or not request.user.is_authenticated:
             return False
         return request.user.rol in self.roles_permitidos
+
+
+class PuedeReportarNovedad(CualquierRolPermitido):
+    roles_permitidos = ("instructor", "coordinadora", "admin_edificio")
+
+
+class PuedeGestionarEvidencia(CualquierRolPermitido):
+    roles_permitidos = ("soporte_tecnico", "coordinadora", "admin_edificio")
+
+
+class PuedeGestionarDiagnostico(CualquierRolPermitido):
+    roles_permitidos = ("soporte_tecnico", "coordinadora", "admin_edificio")
+
+
+class PuedeGestionarAutorizacion(CualquierRolPermitido):
+    roles_permitidos = ("coordinadora", "admin_edificio")
+
+
+class PuedeVerAutorizacion(CualquierRolPermitido):
+    roles_permitidos = ("instructor", "coordinadora", "admin_edificio")
+
+
+class PuedeGestionarMantenimiento(CualquierRolPermitido):
+    roles_permitidos = ("soporte_tecnico", "coordinadora", "admin_edificio")

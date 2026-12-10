@@ -3,7 +3,9 @@ from rest_framework.filters import SearchFilter, OrderingFilter
 from rest_framework.permissions import IsAuthenticated
 from django_filters.rest_framework import DjangoFilterBackend
 from apps.comun.permissions import (
-    IsCoordinacion, IsSoporteTecnico, IsInstructor, CualquierRolPermitido,
+    IsCoordinacion, IsSoporteTecnico, IsInstructor,
+    PuedeReportarNovedad, PuedeGestionarEvidencia, PuedeGestionarDiagnostico,
+    PuedeGestionarAutorizacion, PuedeVerAutorizacion, PuedeGestionarMantenimiento,
 )
 from .models import (
     ReporteNovedad, EvidenciaNovedad, HistorialNovedad,
@@ -18,8 +20,7 @@ from .serializers import (
 class ReporteNovedadViewSet(viewsets.ModelViewSet):
     queryset = ReporteNovedad.objects.all()
     serializer_class = ReporteNovedadSerializer
-    permission_classes = [CualquierRolPermitido]
-    CualquierRolPermitido.roles_permitidos = ("instructor", "coordinadora", "admin_edificio")
+    permission_classes = [PuedeReportarNovedad]
     filter_backends = [DjangoFilterBackend, SearchFilter, OrderingFilter]
     filterset_fields = ["radicado", "instructor", "ambiente", "equipo", "nivel_impacto", "estado", "fecha_reporte", "fecha_resolucion"]
     search_fields = ["radicado", "instructor__email", "ambiente__codigo", "categoria", "placa_serial", "elemento_afectado", "descripcion", "resolucion_texto"]
@@ -30,8 +31,7 @@ class ReporteNovedadViewSet(viewsets.ModelViewSet):
 class EvidenciaNovedadViewSet(viewsets.ModelViewSet):
     queryset = EvidenciaNovedad.objects.all()
     serializer_class = EvidenciaNovedadSerializer
-    permission_classes = [CualquierRolPermitido]
-    CualquierRolPermitido.roles_permitidos = ("soporte_tecnico", "coordinadora", "admin_edificio")
+    permission_classes = [PuedeGestionarEvidencia]
     filter_backends = [DjangoFilterBackend, SearchFilter, OrderingFilter]
     filterset_fields = ["novedad", "subido_en"]
     search_fields = ["novedad__radicado", "archivo"]
@@ -53,8 +53,7 @@ class HistorialNovedadViewSet(viewsets.ModelViewSet):
 class DiagnosticoViewSet(viewsets.ModelViewSet):
     queryset = Diagnostico.objects.all()
     serializer_class = DiagnosticoSerializer
-    permission_classes = [CualquierRolPermitido]
-    CualquierRolPermitido.roles_permitidos = ("soporte_tecnico", "coordinadora", "admin_edificio")
+    permission_classes = [PuedeGestionarDiagnostico]
     filter_backends = [DjangoFilterBackend, SearchFilter, OrderingFilter]
     filterset_fields = ["novedad", "tecnico", "fecha_diagnostico"]
     search_fields = ["novedad__radicado", "tecnico__email", "hallazgos", "sla_restante"]
@@ -65,8 +64,7 @@ class DiagnosticoViewSet(viewsets.ModelViewSet):
 class AutorizacionViewSet(viewsets.ModelViewSet):
     queryset = Autorizacion.objects.all()
     serializer_class = AutorizacionSerializer
-    permission_classes = [CualquierRolPermitido]
-    CualquierRolPermitido.roles_permitidos = ("instructor", "coordinadora", "admin_edificio")
+    permission_classes = [PuedeVerAutorizacion]
     filter_backends = [DjangoFilterBackend, SearchFilter, OrderingFilter]
     filterset_fields = ["novedad", "aprobador", "estado", "fecha_decision"]
     search_fields = ["novedad__radicado", "aprobador__email", "estado", "comentario"]
@@ -77,7 +75,7 @@ class AutorizacionViewSet(viewsets.ModelViewSet):
 class MantenimientoViewSet(viewsets.ModelViewSet):
     queryset = Mantenimiento.objects.all()
     serializer_class = MantenimientoSerializer
-    permission_classes = [IsSoporteTecnico, IsCoordinacion]
+    permission_classes = [PuedeGestionarMantenimiento]
     filter_backends = [DjangoFilterBackend, SearchFilter, OrderingFilter]
     filterset_fields = ["novedad", "responsable", "tipo", "fecha_inicio", "fecha_cierre"]
     search_fields = ["novedad__radicado", "responsable__email", "tipo", "accion_realizada", "repuestos_utilizados"]
